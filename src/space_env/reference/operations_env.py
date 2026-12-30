@@ -43,7 +43,7 @@ class ReferenceDownlinkEnv(gym.Env):
             + [{"station": s, "product": None} for s in self.stations]
             + ([{"station": s, "product": p.id} for s in self.stations
                 for p in self.mission.products.values()
-                if p.actor == a and (not p.destination or p.destination == s)] if product_selection else [])
+                if p.actor == a and p.accepts(s)] if product_selection else [])
             for a in self.actors}
         if not isinstance(cpu_control, bool):
             raise TypeError("cpu_control must be boolean")

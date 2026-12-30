@@ -31,7 +31,7 @@ class SensorSpec(StrictModel):
     dropout_probability: float = Field(default=0.0, ge=0, le=1, strict=True)
     acceleration_psd_m2_s3: float = Field(default=0.0, ge=0, le=1, strict=True)
     force_profile: Literal["central", "matched_native"] = "central"
-    control_profile: Literal["impulse", "inertial_finite_burn"] = "impulse"
+    control_profile: Literal["impulse", "inertial_finite_burn", "rtn_finite_burn"] = "impulse"
     continuous_power_w: float = Field(default=0.0, ge=0, le=1e6, strict=True)
     minimum_soc: float = Field(default=0.0, ge=0, lt=1, strict=True)
     impulse_velocity_cov_m2_s2: tuple[tuple[FiniteScalar, ...], ...] = (

@@ -29,6 +29,8 @@ Feature = Literal[
     "state_estimation",
     "matched_force_estimation",
     "finite_burn_estimation",
+    "rtn_burn_estimation",
+    "finite_burn_execution_bias",
     "continuous_relative_safety",
     "docking_contact",
 ]
@@ -81,7 +83,15 @@ _REGISTRY = {
     ),
     "finite_burn_estimation": (
         "implemented",
-        "Declared inertial finite thrust, deterministic nominal mass and known cancellation; no body-thrust or unknown execution errors.",
+        "Declared inertial or explicit RTN finite thrust, deterministic nominal mass and known cancellation; no body-thrust or unknown execution errors.",
+    ),
+    "rtn_burn_estimation": (
+        "implemented",
+        "Explicit RTN finite-burn EKF with analytical state-dependent steering Jacobian; deterministic mass and known controls, no navigation-driven attitude errors.",
+    ),
+    "finite_burn_execution_bias": (
+        "implemented",
+        "Privileged constant thrust/Isp scales and command-frame rotation for GCRS/RTN finite_burn only; no jitter, ADCS dynamics or bias-state estimation.",
     ),
     "continuous_relative_safety": (
         "not_implemented",
@@ -143,11 +153,16 @@ def model_profile(runtime, *, navigation=None):
             and navigation._specs[actor].force_profile == "matched_native",
             "finite_burn_estimation": navigation is not None
             and actor in navigation._specs
-            and navigation._specs[actor].control_profile == "inertial_finite_burn",
+            and navigation._specs[actor].control_profile in {"inertial_finite_burn", "rtn_finite_burn"},
+            "rtn_burn_estimation": navigation is not None
+            and actor in navigation._specs
+            and navigation._specs[actor].control_profile == "rtn_finite_burn",
             "navigation_measurements": navigation is not None
             and actor in navigation._specs,
             "state_estimation": navigation is not None and actor in navigation._specs,
             "dynamic_orbit": actor in orbits,
+            "finite_burn_execution_bias": actor in orbits
+            and orbits[actor].propulsion.finite_burn_error is not None,
             "covariance_prediction": actor in getattr(backend, "navigation_actors", []),
             "spacecraft_bus": actor in bus_models,
             "rigid_attitude": actor in rigid,

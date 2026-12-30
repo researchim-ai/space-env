@@ -1,0 +1,76 @@
+{
+  "schema": "space-env.fleet-eo-evidence/1",
+  "scope": "Synthetic examples with deterministic priority scheduling. Hashes depend on runtime and source versions.",
+  "runs": {
+    "serial": {
+      "horizon_sec": 120.0,
+      "orders": 4,
+      "completed": 2,
+      "delivered_priority": 7,
+      "decisions": 8,
+      "peak_concurrent_commands": 1,
+      "last_ack_sec": 61.35534103376169,
+      "acked_bits": 1000000,
+      "campaign_sha256": "5c843ce4ef642defc959c4e5fd7b42686774cdb5a6c8265bb545cb58dfe353b2",
+      "checkpoint_sha256": "79d29649b5f5ac949c4eb96cd234fed6c524c4358eb2d161ad7a1ce0e7fab7c7",
+      "report_sha256": "53ab06ce6dcb253ba72cf681288d2d909d3e0bde434db52863a3163ec8b1c10f",
+      "export": {
+        "rl_steps": 8,
+        "sft_choices": 0,
+        "rl_sha256": "de8de1357c572e8c749632c89a6bf8d6fdbb671277f34074ca8e51769bbf074f",
+        "sft_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "parallel": {
+      "horizon_sec": 120.0,
+      "orders": 4,
+      "completed": 4,
+      "delivered_priority": 10,
+      "decisions": 16,
+      "peak_concurrent_commands": 3,
+      "last_ack_sec": 57.27611027760469,
+      "acked_bits": 2000000,
+      "campaign_sha256": "bb22d4dbc652943ac8dab6655890b760c6d562a5d3a4fff0760614803363c79e",
+      "checkpoint_sha256": "66022850892c773ed65f6ae940a1cd681b0fcfa217ca7256bf7448a826e9d168",
+      "report_sha256": "fe2ee032029275b5d16a09c8cbb72ee97bb37d2e26a1e901e41ba1f0d7c23985",
+      "export": {
+        "rl_steps": 16,
+        "sft_choices": 7,
+        "rl_sha256": "ff7ba292c71b5fa7a391a0457ed47c1725f20d55cefa8944961e25b360a56072",
+        "sft_sha256": "3bf74c80a4a4ed884be0d41c02f73195c3470ee711623274cfad23c965568c0a"
+      }
+    },
+    "scale": {
+      "horizon_sec": 120.0,
+      "orders": 8,
+      "completed": 8,
+      "delivered_priority": 8,
+      "decisions": 32,
+      "peak_concurrent_commands": 8,
+      "last_ack_sec": 26.35519342672595,
+      "acked_bits": 4000000,
+      "campaign_sha256": "b68fca4ce434c04cd77704a04613eebfe7c9b9df8b560fc2f43b6b7642e145fb",
+      "checkpoint_sha256": "f5c6428ce1667456a7b5036aa70fbd99e567093d42cde27937a5a51d0b03ba57",
+      "report_sha256": "bff969816f0e4c422dcd0126f4ff7a8758b5baa08fb709dd7e8781880ecd74bb",
+      "export": {
+        "rl_steps": 32,
+        "sft_choices": 28,
+        "rl_sha256": "2ff0578b210fa5a4b3c6d8e06e0780f8ca436e94faa0757a0d64f4a643ac764a",
+        "sft_sha256": "c7e5cff7681212d75c2450e83de25d56ae391a939e95b28b84d33a9287fb4a8f"
+      }
+    },
+    "extended": {
+      "horizon_sec": 172800.0,
+      "orders": 7,
+      "completed": 7,
+      "delivered_priority": 16,
+      "decisions": 29,
+      "peak_concurrent_commands": 3,
+      "last_ack_sec": 130992.71842706022,
+      "acked_bits": 3500000,
+      "campaign_sha256": "68b9a4a43a2e01701e661c196f917bc3beaff2b644d45d001fa368ca06ded9de",
+      "checkpoint_sha256": "5aa2419c6470aa05f3017c178dd1f3b3b086e5da7f8655d8639b03ba88291849",
+      "report_sha256": "1eff4b459586e171c9b14310489cca6f5f3ded9cdb43c6ead33735d8a9369db7"
+    }
+  }
+}

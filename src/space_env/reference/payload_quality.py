@@ -494,7 +494,8 @@ class QualityEvidenceBudgetError(ValueError):
     pass
 
 
-def merge_evidence(products, limit):
+def _evidence_index(products, limit):
+    """Validate lineage and budget, returning borrowed rows for synchronous reads."""
     rows = {}
     for product in products:
         for row in product.get("quality_evidence", []):
@@ -503,6 +504,11 @@ def merge_evidence(products, limit):
             rows[row["id"]] = row
             if len(rows) > limit:
                 raise QualityEvidenceBudgetError("quality evidence budget exceeded")
+    return rows
+
+
+def merge_evidence(products, limit):
+    rows = _evidence_index(products, limit)
     return [copy.deepcopy(rows[key]) for key in sorted(rows)]
 
 
@@ -540,7 +546,13 @@ def evidence_qualifies(requirement, row):
     if row["kind"] != requirement.kind or not row["applicable"]:
         return False
     if requirement.kind == "optical":
-        return (row["cloud_state"] == "clear" and row["gsd_m"] <= requirement.max_gsd_m
-                and row["min_sampled_sun_elevation_deg"] >= requirement.min_sun_elevation_deg)
-    return (row["ground_range_resolution_m"] <= requirement.max_ground_range_resolution_m
-            and row["azimuth_resolution_m"] <= requirement.max_azimuth_resolution_m)
+        return (
+            row["cloud_state"] == "clear"
+            and row["gsd_m"] <= requirement.max_gsd_m
+            and row["min_sampled_sun_elevation_deg"]
+            >= requirement.min_sun_elevation_deg
+        )
+    return (
+        row["ground_range_resolution_m"] <= requirement.max_ground_range_resolution_m
+        and row["azimuth_resolution_m"] <= requirement.max_azimuth_resolution_m
+    )

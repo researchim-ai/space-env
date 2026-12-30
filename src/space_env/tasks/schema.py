@@ -189,13 +189,13 @@ class TaskSpec(StrictModel):
         if self.navigation_sensors and any(
             c.kind == "finite_burn"
             and self.navigation_sensors[c.actor_id].control_profile
-            != "inertial_finite_burn"
+            != {"GCRS":"inertial_finite_burn","RTN":"rtn_finite_burn"}[c.burn.frame]
             for a in self.actions
             for c in a.commands
             if c.actor_id in self.navigation_sensors
         ):
             raise ValueError(
-                "finite burn requires explicit inertial_finite_burn estimator profile"
+                "finite burn frame must match explicit inertial_finite_burn or rtn_finite_burn estimator profile (RTN opt-in required)"
             )
         for action in self.actions:
             if action.role not in self.roles:

@@ -1009,3 +1009,99 @@ python -m examples.modeling.relay_campaign_study --output artifacts/my-relay-stu
 [Multi-hop campaigns](docs/MULTIHOP_CAMPAIGNS.md): camera → intermediate relay → ground sender, public product-specific topology, loop-safe baseline, native custody and unchanged bundle TTL.
 
 [Detour campaigns](docs/DETOUR_CAMPAIGNS.md): five spacecraft, longer RF bypasses, current public custody history, no-revisit baseline and link recovery discovered by bounded polling.
+
+[Orbital maneuver missions](docs/ORBITAL_MANEUVER_MISSIONS.md): seven parameterized maneuver intents, osculating-apsides/plane goals, Hohmann coasts, native propulsion/fuel, Gym features and replayed RL/SFT data.
+
+[Finite RTN thrust](docs/RTN_FINITE_THRUST_MISSIONS.md): continuous state-following orbital-frame steering, five mission intents, optional eccentricity-vector goals, native cancellation/fuel and independent RK4 checks. The catalog now has 40 recipes.
+
+[RTN uncertainty](docs/RTN_UNCERTAINTY.md): analytical steering Jacobians, native state-transition/covariance transport, explicit RTN finite-burn EKF and sensor-estimated delivery examples with latency/dropout/cancellation.
+
+[Finite-burn execution errors](docs/FINITE_BURN_EXECUTION_ERRORS.md): per-actor constant thrust/Isp biases and command-frame misalignment, actual fuel/limit enforcement, nominal sensor EKF and replayable delivery scenarios with hidden actuation mismatch.
+
+[Estimated orbital control](docs/ESTIMATED_ORBIT_CONTROL.md): trainer-only orbital endpoint scoring, public-estimate RTN pulse guidance, hidden execution biases and replayed comparisons against open-loop, blackout and wrong-direction controls.
+
+[Constrained orbital control](docs/CONSTRAINED_ORBIT_CONTROL.md): public command reservations, conservative fuel screening, approximate covariance/execution margins, trainer-only sampled radial corridors and explicit terminal penalties for violations.
+
+[Radial interpolant envelopes](docs/RADIAL_INTERPOLANT_ENVELOPE.md): outward-rounded Bernstein bounds between stored trajectory knots, active-arc clipping, explicit unresolved outcomes and paired cases where a coarse radius grid misses a violation.
+
+[Relative interpolant keepout](docs/RELATIVE_INTERPOLANT_KEEPOUT.md): aligned pairwise distance bounds across independent trajectory knots, terminal keepout penalties and two-spacecraft close-approach missions with public-estimate avoidance.
+
+[Joint Cartesian navigation](docs/JOINT_CARTESIAN_NAVIGATION.md): explicit two-actor cross-covariance, correlated prediction noise, absolute/relative position updates, matched-linear Monte Carlo studies and conservative keepout margins when correlation is unknown. Separate kernel; native sensor filters remain independent.
+
+[Joint navigation packet replay](docs/JOINT_NAVIGATION_PACKET_REPLAY.md): native coasting sensor integration, acquisition-order replay of delayed measurements, packet deduplication, atomic updates and source-bound checkpoints. Central gravity, two actors; controlled campaign integration remains pending.
+
+[Controlled joint navigation](docs/CONTROLLED_JOINT_NAVIGATION.md): known impulses, finite GCRS/RTN burns of both actors, nominal mass, cancellation history and delayed-packet replay over native task execution. Explicit central estimator bridge; automatic campaign integration remains pending.
+
+[Atomic joint task session](docs/ATOMIC_JOINT_TASK_SESSION.md): one commit for native execution, delayed sensor delivery, joint estimation, feedback and checkpoint. Central estimated-state observations, concurrent idempotency and tested rollback after native fuel consumption; campaign goals remain pending.
+
+[Joint campaign training](docs/JOINT_CAMPAIGN_TRAINING.md): atomic endpoint mission scoring, fuel/keepout constraints, JSON agent tools and verified episodic SFT/RL export. Public schedule-following demonstrations and negative controls; no learned or optimal guidance claim.
+
+[Joint feedback guidance](docs/JOINT_FEEDBACK_GUIDANCE.md): public-only nonlinear pulse forecasts, full joint covariance/cross-covariance screening, command/fuel guards and replanning from new measurements. Paired feedback/open-loop/blackout traces retain failures; sampled margins are not safety certificates.
+
+[Execution gain estimation](docs/EXECUTION_GAIN_ESTIMATION.md): opt-in 14-state RV/log-effective-gain EKF, causal delayed replay and gain-aware joint forecasts. Paired delayed missions retain nominal-filter and blackout failures; effective gain is conditional on nominal mass/Isp, not physical engine calibration.
+
+[Nonlinear execution consistency](docs/EXECUTION_ESTIMATOR_CONSISTENCY.md): 768 retained paired trials with independent RK4 truth, NEES/NIS, ellipsoid coverage and exact replay. The study exposes overconfidence in the gain marginal and blackout joint belief; uncertainty is not declared calibrated.
+
+[Cubature execution prediction](docs/EXECUTION_CUBATURE_PREDICTION.md): opt-in 28-point nonlinear joint RV/log-gain prediction, causal replay and guidance integration, with independent quadrature checks and paired EKF comparisons. The initial mode explicitly requires zero continuous process PSD; Gaussian projection and model mismatch remain limitations.
+
+[Mission Workbench](docs/MISSION_WORKBENCH.md): one end-to-end five-spacecraft EO workflow with live UI at `/mission-workflows`, bounded JSON API, reactive command selection, native custody/ground delivery and replay-verified SFT/RL bundles. Four constructed profiles cover direct routing, detours, recovery and blocked delivery; executor assignments remain catalogue-bound.
+
+[Eligible-owner allocation](docs/MISSION_ALLOCATION.md): Workbench allocation profiles select real native camera owners for six requests across three cameras and two gateways. Joint commands retain request/job/receiver exclusion, eligibility and local product ownership; fault/restriction/blockage variants keep negative outcomes. Choices remain within declared catalogue capabilities, without post-acquisition workspace migration.
+
+[Open geodata and OSM](docs/OPEN_GEODATA.md): offline WGS84 GeoJSON polygon import to native coverage AOIs with holes, multipart topology, source hashes and licence/attribution notices. No tile scraping or imagery generation; ODbL-derived dataset obligations stay separate from the code licence.
+
+[Geographic missions](docs/GEOGRAPHIC_MISSIONS.md): semantic polygons become native acquisition/processing/delivery requests on caller-supplied fixed assets. Whole-area coverage and ground delivery determine success; replay-verified SFT/RL bundles retain source notices. Synthetic reachable/unreachable/insufficient-coverage controls are not real OSM or flight validation.
+
+[Geographic Workbench](docs/GEOGRAPHIC_WORKBENCH.md): import caller geographic cases through UI/API, inspect native LAEA outlines/holes and acquisition targets, execute baseline steps and download replay-verified SFT/RL rows. Future regions stay hidden until request release; the offline map shows declared goals and separately enabled native coverage layers, without imagery.
+
+[Public coverage](docs/PUBLIC_COVERAGE.md): materialized native footprint unions now reach agent observations, the map and verified training messages. Separate acquired-history and destination-ACK delivery layers preserve AOI/source lineage, deduplicate processed/relayed copies and retain incomplete-coverage failures. These are sampled geometric results, not imagery or calibrated usable-quality guarantees.
+
+[Geographic mosaics](docs/GEOGRAPHIC_MOSAICS.md): bounded LAEA tiling creates multiple native captures and one shared processing/delivery product, scored against the original parent area. The map and agent observations include group coverage and the geometric remainder. One declared camera keeps raw inputs local; adaptive gap reacquisition and distributed raw fusion remain separate capabilities.
+
+[Adaptive gap coverage](docs/GEOGRAPHIC_ADAPTIVE.md): an agent can issue new native capture/processing requests from current residual evidence and a declared candidate bank. One continuing executor retains products/resources; parent success requires destination-ACK coverage, independently of partial child acceptance. Pipeline and ACK-serial planning modes, atomic rollback, replay and verified SFT/RL are integrated with Workbench.
+
+[Compact agent transport](docs/COMPACT_AGENT_TRANSPORT.md): opt-in byte-bounded LLM observations, revision/hash-bound reads of current public details, separate full public audit trace and replay-verified compact SFT/RL messages. Workbench UI/API retain the full operator map. The latest paired synthetic mission reduced message bytes by 47.85% with identical physical outcomes; this is transport parity, not learned-policy performance.
+
+[Usable quality coverage](docs/USABLE_COVERAGE.md): geographic/mosaic/adaptive missions can require native optical or SAR quality. Separate geometric and usable acquisition/ACK layers prevent cloudy, unknown or insufficient-resolution products from satisfying the objective. Adaptive recovery plans against the usable residual while preserving the ongoing executor; UI and verified SFT/RL retain the distinction.
+
+[Temporal revisit](docs/TEMPORAL_REVISIT.md): declared monitoring windows require fresh native capture chains and ACK before each window deadline. Candidates can be reused with bounded capture-end spacing; old products remain in history and earn no credit for later windows. Native idle coasts preserve dynamics/resources, settlement is atomic and replayed, and Workbench/SFT/RL expose window progress.
+
+[Adaptive fleet monitoring](docs/ADAPTIVE_FLEET.md): explicit central dispatch across 2–4 declared cameras, concurrent native operations, shared ground terminal admission and fault-triggered new capture chains. Common AOIs combine destination-ACK footprints from multiple owners without moving raw products; revisit, quality layers, Workbench and replay-verified SFT/RL retain causal ownership. Current-public synthetic controls are not distributed-control or flight validation.
+
+[Access calendar and multi-orbit monitoring](docs/ACCESS_CALENDAR_AND_MULTIORBIT.md): opt-in bounded nominal forecasts for candidate targets and ground contacts, guarded event roots, public idle-boundary selection, Workbench display and compact detail access. Closed-form circular comparisons separate numerical accuracy from execution feasibility; long monitoring controls retain one native clock and product/resource history.
+
+[Thermal control and recovery](docs/THERMAL_CONTROL.md): opt-in per-node cold/hot hysteresis, actual heater grants and paid energy in adaptive observations, Workbench and SFT/RL. Bounded recovery reuses native fault/temperature/SOC checks and preserves operator isolation. Six short synthetic controls retain delayed successes under power priority and failures under cold, reserve or recovery constraints; hardware calibration remains separate.
+
+[Event-aware waiting](docs/EVENT_WAIT.md): opt-in bounded native polling groups empty adaptive agent decisions until sampled public changes, applied events or mission boundaries. Actual elapsed time, stop reasons and poll counts survive compact transport, Workbench and native-replayed SFT/RL exports. This reduces agent calls without skipping physical integration; short synthetic paired controls compare final physical metrics and control schedules.
+
+[Shared public reads](docs/SHARED_PUBLIC_READS.md): adaptive observations reuse a short-lived public read scope across catalogue, coverage, fleet, planning and thermal projections. Native physics and audit remain unchanged. Paired cached/uncached controls compare exact transitions and checkpoints; local timings are measurements rather than a general latency guarantee.
+
+[Quality lineage projection](docs/QUALITY_LINEAGE_PROJECTION.md): ephemeral reuse of validated evidence geometry and identical product clipping reduces duplicate processing while retaining per-product source/time checks, exact unions and native replay. Includes an original-algorithm reference, adversarial lineage tests and positive/negative usable-quality mission controls.
+
+[Bundle preflight](docs/BUNDLE_PREFLIGHT.md): corrupt inventories, JSON and checksums fail before native replay. Valid and fully resealed data still undergo complete replay, canonical derived-summary checks and a post-replay byte-integrity pass. Existing v1 writer and RL/SFT eligibility remain unchanged.
+
+[Bundle resource limits](docs/BUNDLE_RESOURCE_LIMITS.md): configurable file, total, manifest and JSON nesting budgets reject oversized input before replay. Bounded reads account for actual bytes; postflight validates and releases documents one at a time. Full native replay remains mandatory.
+
+[Bundle verification worker](docs/BUNDLE_VERIFICATION_WORKER.md): opt-in fresh-interpreter replay with a wall-time deadline, cancellation, bounded job-bound responses and process cleanup. Python API and CLI keep the same native verification result; interrupted work never counts as verified.
+
+[Phased fleets and stage profiling](docs/PHASED_FLEET_PROFILING.md): synthetic products become ready across multiple epochs without resetting fleet resources. Separate execution, fork, checkpoint, replay and export profiles retain native verification and service gates; direct/continued runs compare sealed physical witnesses.
+
+[Owned snapshot copies](docs/SNAPSHOT_OWNED_COPY.md): memoized scalar/container copies reduce recursive overhead in control-plane fork and exact fixed-mission capture without introducing shared mutable state. Native replay, rollback, extension deepcopy hooks and physical witnesses remain mandatory.
+
+[EO tasking benchmark C01-A](docs/TASKING_BENCHMARK_C01.md): compare public-view policies on frozen optical orders with native acquisition, processing, usable destination delivery, full replay and RL/SFT bundles. Failures, budget truncations and unverified attempts remain visible in complete order denominators.
+
+[Fixed tasking plans and continuation C01-B1](docs/TASKING_SCHEDULE_C01_B1.md): declared schedule baseline, shared-resource camera controls and source-bound cold episode continuation retain products, partial native work, messages and budgets. Exact direct/continued record comparisons preserve rejected commands and failed orders.
+
+[Tasking contract scenarios C02-A](docs/TASKING_ECONOMICS_C02_A.md): evaluator-only fees for usable on-time delivery, deadline service credits and optional cumulative energy charges. Full native replay binds every ledger to its geographic case, contract and episode; pending orders and unknown costs stay unavailable. Synthetic examples are not provider prices or full profit estimates.
+
+[Offline EO planning pilot](docs/OFFLINE_TASKING_PILOT.md) compares an imported initial schedule with reactive planning under new orders, cancellations and priority changes. Both runs use the same scene and contract. The report links delivery outcomes to CPU work, ground transmission receipts and energy use.
+
+[Multi-hop EO recovery](docs/FLEET_EO.md) combines geographic targets, local spacecraft policies and interrupted downlinks with verified partial delivery.
+
+[Catalog-based fleet study](docs/CATALOG_FLEET.md) uses archived Sentinel and Landsat initial states, paired outages, archive deadlines and J2 versus SGP4 contact comparisons.
+
+[Parallel EO fleets](docs/FLEET_EO.md) schedule concurrent imaging and processing, select relays around outages and share ground terminals. Includes serialized controls, 16-spacecraft and 48-hour examples.
+
+[Continuous EO campaign](docs/MULTIDAY_EO.md) follows incoming orders through imaging, onboard processing, intersatellite relay and confirmed delivery with retries. Includes replay and SFT/RL export.
+
+[Multi-day downlink benchmark](docs/MULTIDAY_DOWNLINK.md) compares FIFO, priority scheduling and local Qwen3.5 4B over 48 hours with a shared ground terminal. Includes an outage control, action replay and offline RL export.

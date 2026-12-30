@@ -70,6 +70,27 @@ class ReferenceEphemeris:
             raise ValueError("ephemeris query outside finite time coverage")
         return np.concatenate((self._spline(clock), self._velocity(clock)))
 
+    def position_polynomial_pieces(self, start_sec, end_sec):
+        """Owned cubic coefficients for a trusted continuous-interpolant audit.
+
+        Each position is sum(coefficients_m[k] * (t-origin_sec)**k).
+        This exposes the stored Hermite polynomial, not a physical error bound.
+        """
+        if any(isinstance(t, bool) or not math.isfinite(t) for t in (start_sec, end_sec)) or not 0 <= start_sec < end_sec <= self.duration_sec:
+            raise ValueError("polynomial audit interval outside ephemeris coverage")
+        knots = self._spline.x
+        first = max(0, int(np.searchsorted(knots, start_sec, side="right")) - 1)
+        for index in range(first, len(knots) - 1):
+            left, right = max(float(knots[index]), start_sec), min(float(knots[index + 1]), end_sec)
+            if left >= end_sec:
+                break
+            if right > left:
+                yield {"start_sec": float(left), "end_sec": float(right),
+                       "origin_sec": float(knots[index]),
+                       "coefficients_m": self._spline.c[::-1, index, :].copy(),
+                       "time_roundoff_sec": 0.,
+                       "arc_sha256": self.sha256}
+
     def look(self, station: GroundStation, clock: float, *, frequency_hz: float | None = None) -> dict:
         if frequency_hz is not None and (not math.isfinite(frequency_hz) or frequency_hz <= 0):
             raise ValueError("carrier frequency must be positive and finite")

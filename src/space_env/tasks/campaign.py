@@ -7,19 +7,24 @@ No reset, recipe concatenation, hidden forecasts or automatic command execution.
 from __future__ import annotations
 
 import copy
+import math
 from itertools import pairwise
 from threading import RLock
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from space_env.runtime.schema import StrictModel
 from space_env.simulation.snapshot import digest
 from space_env.tasks.goals import (
+    TIMED_ORBIT_GOALS,
     MissionGoal,
-    OrbitGoal,
-    RelativeOrbitGoal,
     evaluate_goal,
+    validate_goal,
+)
+from space_env.tasks.orbit_constraints import (
+    SampledOrbitConstraints,
+    evaluate_orbit_constraints,
 )
 from space_env.tasks.schema import TaskDecision, TaskSpec
 from space_env.tasks.session import TaskSession
@@ -36,6 +41,17 @@ class CampaignSpec(StrictModel):
     )
     id: str = Field(min_length=1, max_length=128)
     phases: tuple[MissionPhase, ...] = Field(min_length=1, max_length=32)
+    sensor_orbit_evaluation: bool = Field(default=False, strict=True)
+    orbit_constraints: SampledOrbitConstraints | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_default_sensor_contract(self, handler):
+        value = handler(self)
+        if not self.sensor_orbit_evaluation:
+            value.pop("sensor_orbit_evaluation", None)
+        if self.orbit_constraints is None:
+            value.pop("orbit_constraints", None)
+        return value
 
     @model_validator(mode="after")
     def ordered(self):
@@ -66,13 +82,47 @@ class CampaignSession:
         # Validate EVERY phase through the original task contract, including sensor
         # observability and reference-role visibility guards, before any execution.
         self._session = None
-        for phase in self._spec.phases:
-            candidate = base.model_dump(mode="json", by_alias=True)
-            candidate["goal"] = phase.goal.model_dump(mode="json", by_alias=True)
-            TaskSession(scenario, candidate, seed=seed)
+        if self._spec.orbit_constraints is not None and not self._spec.sensor_orbit_evaluation:
+            raise ValueError("orbit constraints require sensor endpoint evaluation")
+        if self._spec.sensor_orbit_evaluation:
+            # Explicit trainer-only endpoint contract. Do not relax TaskSpec's
+            # prohibition of physical residuals in sensor-task observations.
+            if not base.navigation_sensors or len(self._spec.phases) != 1:
+                raise ValueError("sensor orbit evaluation requires sensors and one phase")
+            goal = self._spec.phases[0].goal
+            if goal.limits or any(
+                c.kind not in {"orbit_state", "orbit_elements"}
+                or c.at_sec != goal.deadline_sec
+                for c in goal.conditions
+            ):
+                raise ValueError("sensor orbit evaluation requires timed absolute orbit endpoints at deadline, without intermediate limits")
+        else:
+            for phase in self._spec.phases:
+                candidate = base.model_dump(mode="json", by_alias=True)
+                candidate["goal"] = phase.goal.model_dump(mode="json", by_alias=True)
+                TaskSession(scenario, candidate, seed=seed)
         self._session = TaskSession(
             scenario, base.model_dump(mode="json", by_alias=True), seed=seed
         )
+        if self._spec.sensor_orbit_evaluation:
+            controlled = {a for r in base.roles.values() for a in r.actors}
+            validate_goal(goal, self._session._runtime, controlled)
+            constraints = self._spec.orbit_constraints
+            if constraints is not None:
+                if constraints.actor not in controlled or constraints.actor not in self._session._runtime._backend.mission.ephemerides:
+                    raise ValueError("orbit constraints require a controlled dynamic actor")
+                if constraints.radial_envelope is not None and not callable(getattr(self._session._runtime._backend.mission.ephemerides[constraints.actor], "position_polynomial_pieces", None)):
+                    raise ValueError("radial envelope requires native cubic polynomial audit surface")
+                if math.ceil(goal.deadline_sec / constraints.sample_sec) > 4096:
+                    raise ValueError("orbit constraints exceed 4097-point sample budget")
+                if any(c.kind not in {"wait", "finite_burn"} for a in base.actions for c in a.commands):
+                    raise ValueError("constrained sensor campaign supports finite burns and coast only")
+                for pair in constraints.keepout_pairs:
+                    providers = self._session._runtime._backend.mission.ephemerides
+                    if any(a not in controlled or a not in providers or not callable(getattr(providers[a], "position_polynomial_pieces", None)) for a in pair.actors):
+                        raise ValueError("keepout pairs require controlled dynamic actors with cubic audit surfaces")
+                    if providers[pair.actors[0]].epoch.seconds_since(providers[pair.actors[1]].epoch) != 0.:
+                        raise ValueError("keepout providers must have identical clock origins")
         self._initial = {
             "scenario": copy.deepcopy(scenario),
             "task": base.model_dump(mode="json", by_alias=True),
@@ -112,6 +162,15 @@ class CampaignSession:
         with self._lock:
             return self._session.observe(role)
 
+    def constraint_status(self):
+        """Trusted diagnostics only at the declared endpoint, never actor view."""
+        with self._lock:
+            if self._spec.orbit_constraints is None:
+                return None
+            if self._session._runtime.time_sec < self._spec.phases[0].goal.deadline_sec - 1e-9:
+                return None
+            return evaluate_orbit_constraints(self._session._runtime, self._spec.orbit_constraints)
+
     def step(self, choices, *, expected_revision, idempotency_key, advance_sec=None):
         with self._lock:
             request = TaskDecision(
@@ -146,7 +205,7 @@ class CampaignSession:
             dt = min(dt, goal.deadline_sec - now)
             for condition in goal.conditions:
                 if (
-                    isinstance(condition, (OrbitGoal, RelativeOrbitGoal))
+                    isinstance(condition, TIMED_ORBIT_GOALS)
                     and condition.at_sec > now + 1e-9
                 ):
                     dt = min(dt, condition.at_sec - now)
@@ -159,12 +218,26 @@ class CampaignSession:
                 idempotency_key=idempotency_key,
                 advance_sec=dt,
             )
-            result = evaluate_goal(
-                goal,
-                self._session._runtime,
-                previous_failures=self._failures,
-                previous_achievements=self._achievements,
-            )
+            if (
+                self._spec.sensor_orbit_evaluation
+                and self._session._runtime.time_sec < goal.deadline_sec - 1e-9
+            ):
+                # No physical progress, early success or residual-driven stop.
+                # Even a wide goal time window cannot create an oracle before
+                # the explicitly declared evaluation epoch.
+                result = {"failures": [], "achieved": [], "terminal": False, "success": False}
+            else:
+                result = evaluate_goal(
+                    goal,
+                    self._session._runtime,
+                    previous_failures=self._failures,
+                    previous_achievements=self._achievements,
+                )
+                constraints = self.constraint_status()
+                if constraints is not None and not constraints["satisfied"]:
+                    result["failures"] = sorted(set(result["failures"]) | set(constraints["failures"]))
+                    result["success"] = False
+                    result["terminal"] = True
             self._failures = tuple(result["failures"])
             if result["terminal"] and not result["success"] and not self._failures:
                 self._failures = ("phase_deadline",)

@@ -68,6 +68,13 @@ def handle_get(
     path: str, query: dict[str, list[str]], *, token=None
 ) -> tuple[int, bytes, str]:
     """Ответ на GET. Путь без хоста."""
+    if path == "/mission-workflows":
+        return _file(studio_root() / "mission-workbench.html")
+    if path == "/api/mission-workflows" or path.startswith("/api/mission-workflows/"):
+        from space_env.api.mission_workbench import handle_workbench
+
+        status, payload = handle_workbench("GET", path)
+        return _json_bytes(payload, status)
     if path.startswith("/api/operator/"):
         return _operator_response("GET", path, token=token)
     if path in {"/", "/operator", "/workspace"}:
@@ -120,6 +127,10 @@ def handle_get(
 
 def handle_post(path: str, body: bytes, *, token=None) -> tuple[int, bytes, str]:
     """Команды пульта и сессии миссии."""
+    if path == "/api/mission-workflows" or path.startswith("/api/mission-workflows/"):
+        limit = 2 * 1024 * 1024 if path == "/api/mission-workflows/geographic" else 131072
+        if len(body) > limit:
+            return _json_bytes({"error": "request exceeds mission route byte limit"}, 413)
     if path.startswith("/api/operator/") and len(body) > 8 * 1024 * 1024:
         return _json_bytes(
             {"error": {"code": "body_limit", "message": "request exceeds 8 MiB"}}, 413
@@ -130,6 +141,11 @@ def handle_post(path: str, body: bytes, *, token=None) -> tuple[int, bytes, str]
         return _json_bytes({"error": "нужен словарь JSON"}, 400)
     if not isinstance(payload, dict):
         return _json_bytes({"error": "нужен словарь JSON"}, 400)
+    if path == "/api/mission-workflows" or path.startswith("/api/mission-workflows/"):
+        from space_env.api.mission_workbench import handle_workbench
+
+        status, result = handle_workbench("POST", path, payload)
+        return _json_bytes(result, status)
     if path.startswith("/api/operator/"):
         return _operator_response("POST", path, payload=payload, token=token)
     if path == "/api/sessions":

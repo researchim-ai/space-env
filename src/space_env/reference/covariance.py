@@ -67,8 +67,13 @@ def state_jacobian(
     *,
     position_step_m=1.0,
     velocity_step_m_s=0.001,
+    thrust=None,
 ):
-    """df/dx in Cartesian GCRS SI. Mass and prescribed thrust attitude are deterministic."""
+    """df/dx in GCRS SI; deterministic mass/control and optional RTN steering.
+
+    Time-prescribed thrust adds no state derivative. A state-dependent law must
+    supply its direction Jacobian; thrust magnitude and mass are conditioned on.
+    """
     state = np.asarray(state, dtype=float)
     if state.shape != (6,) or not np.isfinite(state).all():
         raise ValueError("linearization requires finite Cartesian r/v")
@@ -96,6 +101,10 @@ def state_jacobian(
                 acceleration(state + delta, epoch, context, model)
                 - acceleration(state - delta, epoch, context, model)
             ) / (2 * step)
+    if thrust is not None and hasattr(thrust,"direction_from_state"):
+        if not hasattr(thrust,"direction_jacobian"):
+            raise ValueError("state-dependent thrust requires an explicit direction Jacobian")
+        result[3:,:] += thrust.thrust_n/model.mass_kg*thrust.direction_jacobian(state)
     return result
 
 
@@ -126,6 +135,8 @@ class CovarianceArc:
             raise ValueError("covariance integration requires explicit ForceModel")
         if thrust is not None and not isinstance(thrust, FiniteThrust):
             raise ValueError("covariance integration requires explicit FiniteThrust")
+        if thrust is not None and hasattr(thrust, "direction_from_state") and not hasattr(thrust,"direction_jacobian"):
+            raise ValueError("state-dependent thrust requires an explicit direction Jacobian")
         self.duration_sec = ephemeris.duration_sec
         self.settings = settings
         self.initial_covariance = psd_matrix(
@@ -178,6 +189,7 @@ class CovarianceArc:
                 current_model,
                 position_step_m=settings.position_difference_step_m,
                 velocity_step_m_s=settings.velocity_difference_step_m_s,
+                thrust=thrust,
             )
             phi, diffusion = combined[:36].reshape(6, 6), combined[36:].reshape(6, 6)
             return np.concatenate(

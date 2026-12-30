@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bisect
+import math
 from dataclasses import replace
 from typing import Protocol, runtime_checkable
 
@@ -46,6 +47,15 @@ class _CoastSlice:
         if not 0 <= clock <= self.duration_sec:
             raise ValueError('coast slice query outside coverage')
         return self.parent.state(min(self.parent.duration_sec,self.offset+clock))
+
+    def position_polynomial_pieces(self, start_sec, end_sec):
+        if any(isinstance(t, bool) or not math.isfinite(t) for t in (start_sec, end_sec)) or not 0 <= start_sec < end_sec <= self.duration_sec:
+            raise ValueError("polynomial audit outside coast slice")
+        for row in self.parent.position_polynomial_pieces(self.offset + start_sec, self.offset + end_sec):
+            yield {**row, "start_sec": row["start_sec"] - self.offset,
+                   "end_sec": row["end_sec"] - self.offset,
+                   "origin_sec": row["origin_sec"] - self.offset,
+                   "time_roundoff_sec": row.get("time_roundoff_sec", 0.) + 4 * max(math.ulp(t) for t in (row["start_sec"], row["end_sec"], self.offset))}
 
 
 class DynamicStateProvider(ReferenceEphemeris):
@@ -148,6 +158,21 @@ class DynamicStateProvider(ReferenceEphemeris):
     def state(self, clock):
         start, arc, _, _ = self._segment(clock)
         return arc.state(clock - start)
+
+    def position_polynomial_pieces(self, start_sec, end_sec):
+        """Active history only; never bridge commands or include cut forecasts."""
+        if any(isinstance(t, bool) or not np.isfinite(t) for t in (start_sec, end_sec)) or not 0 <= start_sec < end_sec <= self.duration_sec:
+            raise ValueError("polynomial audit outside dynamic coverage")
+        for index, (start, arc, _, _) in enumerate(self.segments):
+            active_end = self.segments[index + 1][0] if index + 1 < len(self.segments) else self.duration_sec
+            left, right = max(start_sec, start), min(end_sec, active_end)
+            if right <= left:
+                continue
+            for row in arc.position_polynomial_pieces(left - start, right - start):
+                yield {**row, "start_sec": row["start_sec"] + start,
+                       "end_sec": row["end_sec"] + start,
+                       "origin_sec": row["origin_sec"] + start,
+                       "time_roundoff_sec": row.get("time_roundoff_sec", 0.) + 4 * max(math.ulp(t) for t in (row["start_sec"] + start, row["end_sec"] + start, start))}
 
     def mass(self, clock):
         start, _, mass, thrust = self._segment(clock)
@@ -269,12 +294,15 @@ class DynamicStateProvider(ReferenceEphemeris):
                 "direction_gcrs": list(thrust.direction_gcrs),
                 "mass_before_kg": mass,
                 "planned_mass_after_kg": final_mass,
+                **({"execution": thrust.manifest()} if "execution_model" in thrust.manifest() else {}),
+                **({"direction_rtn": list(thrust.direction_rtn), "steering_frame": "RTN",
+                     "thrust_model_sha256": digest(thrust.manifest())} if hasattr(thrust, "direction_rtn") else {}),
                 **(
                     {
                         "direction_model": thrust.manifest()["direction_model"],
                         "attitude_path_sha256": digest(thrust.manifest()),
                     }
-                    if "direction_model" in thrust.manifest()
+                    if "direction_model" in thrust.manifest() and not hasattr(thrust, "direction_rtn")
                     else {}
                 ),
             }

@@ -1,0 +1,1562 @@
+{
+  "matrix": {
+    "cases": [
+      {
+        "id": "sentinel-2a-nominal",
+        "input_sha256": "6c7b10bbaec995091a6bf94f25fec0805cf3fa92e3f14b3cc6a1826ef5a6f46b",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:46:23.036752Z",
+          "key": "sentinel-2a",
+          "norad_id": 40697,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "95d2a65012a24bdf1fc8ec6c0cc4c449ccbb59ccb8501edabd87185610fa1499"
+        },
+        "results": {
+          "archive": {
+            "ground": 3,
+            "on_time": 2,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 69.25,
+                "on_time": true,
+                "start_sec": 67.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              },
+              "routine_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              },
+              "urgent_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              }
+            },
+            "reward": 4
+          }
+        }
+      },
+      {
+        "id": "sentinel-2a-outage",
+        "input_sha256": "b8f8b0cddf27fe84ada374d3c14b7f68f0b13c8247c959593fd30e8ad762a007",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:46:23.036752Z",
+          "key": "sentinel-2a",
+          "norad_id": 40697,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "95d2a65012a24bdf1fc8ec6c0cc4c449ccbb59ccb8501edabd87185610fa1499"
+        },
+        "results": {
+          "archive": {
+            "ground": 2,
+            "on_time": 2,
+            "products": {
+              "routine_0": {
+                "available_sec": 70.48534596658654,
+                "on_time": true,
+                "start_sec": 68.48534596658654
+              },
+              "urgent_0": {
+                "available_sec": 50.4761099206733,
+                "on_time": true,
+                "start_sec": 48.4761099206733
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.78218711794335,
+                "on_time": false,
+                "start_sec": 68.78218711794335
+              },
+              "routine_0": {
+                "available_sec": 90.78218711794335,
+                "on_time": false,
+                "start_sec": 88.78218711794335
+              },
+              "urgent_0": {
+                "available_sec": 50.48502441613068,
+                "on_time": true,
+                "start_sec": 48.48502441613068
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 2,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.9237048745889,
+                "on_time": false,
+                "start_sec": 68.9237048745889
+              },
+              "routine_0": {
+                "available_sec": 50.48502441613068,
+                "on_time": true,
+                "start_sec": 48.48502441613068
+              }
+            },
+            "reward": 4
+          }
+        }
+      },
+      {
+        "id": "sentinel-2b-nominal",
+        "input_sha256": "57a1327b88d606deef84352c4f92f91b600f039c7adcdfc2186672b65e95a49a",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:36:09.129319Z",
+          "key": "sentinel-2b",
+          "norad_id": 42063,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "920778528ee4f028d85aea999d57a97715d1b3c27ef41468cee7ccdb4dd088de"
+        },
+        "results": {
+          "archive": {
+            "ground": 3,
+            "on_time": 2,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 69.25,
+                "on_time": true,
+                "start_sec": 67.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              },
+              "routine_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              },
+              "urgent_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              }
+            },
+            "reward": 4
+          }
+        }
+      },
+      {
+        "id": "sentinel-2b-outage",
+        "input_sha256": "8a20ad5794c8c3723b8218dc129c9182af03518fc06fd9ffd97fc24c36c82669",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:36:09.129319Z",
+          "key": "sentinel-2b",
+          "norad_id": 42063,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "920778528ee4f028d85aea999d57a97715d1b3c27ef41468cee7ccdb4dd088de"
+        },
+        "results": {
+          "archive": {
+            "ground": 2,
+            "on_time": 2,
+            "products": {
+              "routine_0": {
+                "available_sec": 70.48536414465013,
+                "on_time": true,
+                "start_sec": 68.48536414465013
+              },
+              "urgent_0": {
+                "available_sec": 50.47614426154362,
+                "on_time": true,
+                "start_sec": 48.47614426154362
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.7822144677705,
+                "on_time": false,
+                "start_sec": 68.7822144677705
+              },
+              "routine_0": {
+                "available_sec": 90.7822144677705,
+                "on_time": false,
+                "start_sec": 88.7822144677705
+              },
+              "urgent_0": {
+                "available_sec": 50.485060549803826,
+                "on_time": true,
+                "start_sec": 48.485060549803826
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 2,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.92373561546334,
+                "on_time": false,
+                "start_sec": 68.92373561546334
+              },
+              "routine_0": {
+                "available_sec": 50.485060549803826,
+                "on_time": true,
+                "start_sec": 48.485060549803826
+              }
+            },
+            "reward": 4
+          }
+        }
+      },
+      {
+        "id": "landsat-9-nominal",
+        "input_sha256": "80775dc1b6f338ddd9b65b04614ffd6862d623275695fb6cb670c4d8e997eb7f",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:20:34.259717Z",
+          "key": "landsat-9",
+          "norad_id": 49260,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "cd1afc9e35729a6d6761f09226274fb483be78784bc2a1824470a5909caf86e9"
+        },
+        "results": {
+          "archive": {
+            "ground": 3,
+            "on_time": 2,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 69.25,
+                "on_time": true,
+                "start_sec": 67.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              },
+              "routine_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "urgent_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 89.25,
+                "on_time": false,
+                "start_sec": 87.25
+              },
+              "routine_0": {
+                "available_sec": 49.25,
+                "on_time": true,
+                "start_sec": 47.25
+              },
+              "urgent_0": {
+                "available_sec": 69.25,
+                "on_time": false,
+                "start_sec": 67.25
+              }
+            },
+            "reward": 4
+          }
+        }
+      },
+      {
+        "id": "landsat-9-outage",
+        "input_sha256": "5a44276a764d3f902823325842bbb475bdad213a4079e16db3951cecbd76aa18",
+        "orbit_source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:20:34.259717Z",
+          "key": "landsat-9",
+          "norad_id": 49260,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "cd1afc9e35729a6d6761f09226274fb483be78784bc2a1824470a5909caf86e9"
+        },
+        "results": {
+          "archive": {
+            "ground": 2,
+            "on_time": 2,
+            "products": {
+              "routine_0": {
+                "available_sec": 70.51862702672801,
+                "on_time": true,
+                "start_sec": 68.51862702672801
+              },
+              "urgent_0": {
+                "available_sec": 50.518627026728005,
+                "on_time": true,
+                "start_sec": 48.518627026728005
+              }
+            },
+            "reward": 7
+          },
+          "deadline": {
+            "ground": 3,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.81697482386423,
+                "on_time": false,
+                "start_sec": 68.81697482386423
+              },
+              "routine_0": {
+                "available_sec": 90.81697482386423,
+                "on_time": false,
+                "start_sec": 88.81697482386423
+              },
+              "urgent_0": {
+                "available_sec": 50.530531540497336,
+                "on_time": true,
+                "start_sec": 48.530531540497336
+              }
+            },
+            "reward": 3
+          },
+          "priority": {
+            "ground": 2,
+            "on_time": 1,
+            "products": {
+              "followup_0": {
+                "available_sec": 70.96483098155218,
+                "on_time": false,
+                "start_sec": 68.96483098155218
+              },
+              "routine_0": {
+                "available_sec": 50.530531540497336,
+                "on_time": true,
+                "start_sec": 48.530531540497336
+              }
+            },
+            "reward": 4
+          }
+        }
+      }
+    ],
+    "schema": "space-env.catalog-matrix/1",
+    "scope": "Historical TLE initial conditions with synthetic phased fleets, colocated sites, deadlines and outages. Deterministic heuristics only.",
+    "totals": {
+      "archive": {
+        "ground": 15,
+        "on_time": 12,
+        "orders": 18,
+        "reward": 42
+      },
+      "deadline": {
+        "ground": 18,
+        "on_time": 6,
+        "orders": 18,
+        "reward": 18
+      },
+      "priority": {
+        "ground": 15,
+        "on_time": 6,
+        "orders": 18,
+        "reward": 24
+      }
+    }
+  },
+  "capacity": [
+    {
+      "policies": {
+        "archive": {
+          "ground": 2,
+          "on_time": 1,
+          "reward": 2
+        },
+        "deadline": {
+          "ground": 3,
+          "on_time": 0,
+          "reward": 0
+        },
+        "priority": {
+          "ground": 2,
+          "on_time": 1,
+          "reward": 4
+        }
+      },
+      "rate_bps": 15000
+    },
+    {
+      "policies": {
+        "archive": {
+          "ground": 2,
+          "on_time": 2,
+          "reward": 7
+        },
+        "deadline": {
+          "ground": 3,
+          "on_time": 1,
+          "reward": 3
+        },
+        "priority": {
+          "ground": 2,
+          "on_time": 1,
+          "reward": 4
+        }
+      },
+      "rate_bps": 25000
+    },
+    {
+      "policies": {
+        "archive": {
+          "ground": 3,
+          "on_time": 3,
+          "reward": 9
+        },
+        "deadline": {
+          "ground": 3,
+          "on_time": 3,
+          "reward": 9
+        },
+        "priority": {
+          "ground": 2,
+          "on_time": 2,
+          "reward": 6
+        }
+      },
+      "rate_bps": 50000
+    },
+    {
+      "policies": {
+        "archive": {
+          "ground": 3,
+          "on_time": 3,
+          "reward": 9
+        },
+        "deadline": {
+          "ground": 3,
+          "on_time": 3,
+          "reward": 9
+        },
+        "priority": {
+          "ground": 2,
+          "on_time": 2,
+          "reward": 6
+        }
+      },
+      "rate_bps": 100000
+    }
+  ],
+  "drift": {
+    "arcs": [
+      {
+        "checkpoints": [
+          {
+            "distance_m": 0.0,
+            "time_sec": 0.0
+          },
+          {
+            "distance_m": 1117.4129386793456,
+            "time_sec": 43200.0
+          },
+          {
+            "distance_m": 2167.6198322832042,
+            "time_sec": 86400.0
+          },
+          {
+            "distance_m": 4119.923157181041,
+            "time_sec": 129600.0
+          },
+          {
+            "distance_m": 6859.920237219758,
+            "time_sec": 172800.0
+          }
+        ],
+        "duration_sec": 172800,
+        "max_position_difference_m": 7110.908886586643,
+        "max_velocity_difference_m_s": 6.639034635856564,
+        "samples": 289,
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:46:23.036752Z",
+          "key": "sentinel-2a",
+          "norad_id": 40697,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "95d2a65012a24bdf1fc8ec6c0cc4c449ccbb59ccb8501edabd87185610fa1499"
+        }
+      },
+      {
+        "checkpoints": [
+          {
+            "distance_m": 0.0,
+            "time_sec": 0.0
+          },
+          {
+            "distance_m": 1112.2902478096505,
+            "time_sec": 43200.0
+          },
+          {
+            "distance_m": 2156.4460468671564,
+            "time_sec": 86400.0
+          },
+          {
+            "distance_m": 4101.411368573517,
+            "time_sec": 129600.0
+          },
+          {
+            "distance_m": 6833.509783709783,
+            "time_sec": 172800.0
+          }
+        ],
+        "duration_sec": 172800,
+        "max_position_difference_m": 7086.008629451603,
+        "max_velocity_difference_m_s": 6.6137639249733535,
+        "samples": 289,
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:36:09.129319Z",
+          "key": "sentinel-2b",
+          "norad_id": 42063,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "920778528ee4f028d85aea999d57a97715d1b3c27ef41468cee7ccdb4dd088de"
+        }
+      },
+      {
+        "checkpoints": [
+          {
+            "distance_m": 0.0,
+            "time_sec": 0.0
+          },
+          {
+            "distance_m": 1114.1196737356308,
+            "time_sec": 43200.0
+          },
+          {
+            "distance_m": 3508.6012138220813,
+            "time_sec": 86400.0
+          },
+          {
+            "distance_m": 5780.433488182529,
+            "time_sec": 129600.0
+          },
+          {
+            "distance_m": 5336.6163712341595,
+            "time_sec": 172800.0
+          }
+        ],
+        "duration_sec": 172800,
+        "max_position_difference_m": 8016.057503416856,
+        "max_velocity_difference_m_s": 7.645616576539832,
+        "samples": 289,
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:20:34.259717Z",
+          "key": "landsat-9",
+          "norad_id": 49260,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "cd1afc9e35729a6d6761f09226274fb483be78784bc2a1824470a5909caf86e9"
+        }
+      }
+    ],
+    "scope": "J2 vs SGP4 from the same historical TLE. No flight telemetry."
+  },
+  "contacts": {
+    "anchors": [
+      {
+        "passes": [
+          {
+            "aos_delta_sec": null,
+            "los_delta_sec": 8.668937999800619e-05,
+            "pass_sec": 0,
+            "site": {
+              "lat_deg": 5.500174172807466e-05,
+              "lon_deg": -4.039280536535863
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 373.5334544299553,
+                "start_sec": 0.0
+              },
+              "sgp4": {
+                "end_sec": 373.53336774057533,
+                "start_sec": 0.0
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.2003593677363824,
+            "los_delta_sec": 0.1327057569360477,
+            "pass_sec": 43200,
+            "site": {
+              "lat_deg": 53.359981348500035,
+              "lon_deg": 164.342609926243
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 43578.078548124766,
+                "start_sec": 42825.232843785176
+              },
+              "sgp4": {
+                "end_sec": 43577.94584236783,
+                "start_sec": 42825.03248441744
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.2802191540977219,
+            "los_delta_sec": 0.3806720144057181,
+            "pass_sec": 86400,
+            "site": {
+              "lat_deg": 70.06642363616199,
+              "lon_deg": -159.64606859590057
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 86777.01841939181,
+                "start_sec": 86021.66262707772
+              },
+              "sgp4": {
+                "end_sec": 86776.6377473774,
+                "start_sec": 86021.38240792362
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.36339094492723234,
+            "los_delta_sec": 0.7532026663684519,
+            "pass_sec": 129600,
+            "site": {
+              "lat_deg": 17.61129667769291,
+              "lon_deg": -1.3152675783362826
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 129974.60572159608,
+                "start_sec": 129225.80902893942
+              },
+              "sgp4": {
+                "end_sec": 129973.8525189297,
+                "start_sec": 129225.44563799449
+              }
+            }
+          }
+        ],
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:46:23.036752Z",
+          "key": "sentinel-2a",
+          "norad_id": 40697,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "95d2a65012a24bdf1fc8ec6c0cc4c449ccbb59ccb8501edabd87185610fa1499"
+        }
+      },
+      {
+        "passes": [
+          {
+            "aos_delta_sec": null,
+            "los_delta_sec": 8.788681441274093e-05,
+            "pass_sec": 0,
+            "site": {
+              "lat_deg": -1.0339658731407905e-05,
+              "lon_deg": -1.523719149624322
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 373.505464758731,
+                "start_sec": 0.0
+              },
+              "sgp4": {
+                "end_sec": 373.5053768719166,
+                "start_sec": 0.0
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.1996694531699177,
+            "los_delta_sec": 0.13197875498735812,
+            "pass_sec": 43200,
+            "site": {
+              "lat_deg": 53.34314679604142,
+              "lon_deg": 166.85105994043099
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 43578.059600871566,
+                "start_sec": 42825.26128604619
+              },
+              "sgp4": {
+                "end_sec": 43577.92762211658,
+                "start_sec": 42825.06161659302
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.2788457847345853,
+            "los_delta_sec": 0.37904440752754454,
+            "pass_sec": 86400,
+            "site": {
+              "lat_deg": 70.08975488302804,
+              "lon_deg": -157.06323920582946
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 86777.03331531453,
+                "start_sec": 86021.66992227358
+              },
+              "sgp4": {
+                "end_sec": 86776.654270907,
+                "start_sec": 86021.39107648884
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.3611411784950178,
+            "los_delta_sec": 0.7506024170434102,
+            "pass_sec": 129600,
+            "site": {
+              "lat_deg": 17.658427553848195,
+              "lon_deg": 1.21334257724942
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 129974.63820027931,
+                "start_sec": 129225.77956763883
+              },
+              "sgp4": {
+                "end_sec": 129973.88759786227,
+                "start_sec": 129225.41842646034
+              }
+            }
+          }
+        ],
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:36:09.129319Z",
+          "key": "sentinel-2b",
+          "norad_id": 42063,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "920778528ee4f028d85aea999d57a97715d1b3c27ef41468cee7ccdb4dd088de"
+        }
+      },
+      {
+        "passes": [
+          {
+            "aos_delta_sec": null,
+            "los_delta_sec": 5.1007618935727805e-05,
+            "pass_sec": 0,
+            "site": {
+              "lat_deg": 1.571970330815408e-05,
+              "lon_deg": -2.0314678768888683
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 344.7015029450571,
+                "start_sec": 0.0
+              },
+              "sgp4": {
+                "end_sec": 344.70145193743815,
+                "start_sec": 0.0
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.14919281115726335,
+            "los_delta_sec": 0.19266471848095534,
+            "pass_sec": 43200,
+            "site": {
+              "lat_deg": 76.042065634941,
+              "lon_deg": 33.26266263456341
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 43548.70253175537,
+                "start_sec": 42850.40663697596
+              },
+              "sgp4": {
+                "end_sec": 43548.50986703689,
+                "start_sec": 42850.2574441648
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.30453741452947725,
+            "los_delta_sec": 0.5770233311341144,
+            "pass_sec": 86400,
+            "site": {
+              "lat_deg": -22.657994125728415,
+              "lon_deg": 174.53221185380596
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 86750.72611748645,
+                "start_sec": 86054.8767092705
+              },
+              "sgp4": {
+                "end_sec": 86750.14909415532,
+                "start_sec": 86054.57217185597
+              }
+            }
+          },
+          {
+            "aos_delta_sec": 0.8236840465251589,
+            "los_delta_sec": 0.5871340547309956,
+            "pass_sec": 129600,
+            "site": {
+              "lat_deg": -55.45916965430932,
+              "lon_deg": -169.9887030028424
+            },
+            "windows": {
+              "j2": {
+                "end_sec": 129950.5960806197,
+                "start_sec": 129245.84048796375
+              },
+              "sgp4": {
+                "end_sec": 129950.00894656497,
+                "start_sec": 129245.01680391723
+              }
+            }
+          }
+        ],
+        "source": {
+          "eop_status": "prediction",
+          "epoch_utc": "2026-10-20T22:20:34.259717Z",
+          "key": "landsat-9",
+          "norad_id": 49260,
+          "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+          "tle_sha256": "cd1afc9e35729a6d6761f09226274fb483be78784bc2a1824470a5909caf86e9"
+        }
+      }
+    ],
+    "scope": "J2 minus SGP4 at 5 degrees elevation. Synthetic sites under four designed passes, first start clipped. No ground truth."
+  },
+  "dataset": {
+    "episodes": 27,
+    "episodes_sha256": "7387e6f2dc49a9998098db2f2e415fa3edaa309199b2fcd999386fe9be557703",
+    "rl_steps": 332,
+    "sft": {
+      "ambiguous_prompts": 2,
+      "duplicates": 0,
+      "raw": 36,
+      "retained": 32
+    },
+    "sft_sha256": "45477717fa18a17fcca794d61731e9243b8ffe3b166a03b625e2dcd86f6b311e"
+  },
+  "extended": {
+    "archive": {
+      "fragments": [
+        {
+          "arrival_sec": 37.0,
+          "bits": 250000.0,
+          "product_id": "final-urgent_0",
+          "queued_sec": 26.0,
+          "start_sec": 26.0,
+          "station": "Hub0"
+        },
+        {
+          "arrival_sec": 48.4761099206733,
+          "bits": 250000.0,
+          "product_id": "final-urgent_0",
+          "queued_sec": 37.4761099206733,
+          "start_sec": 37.4761099206733,
+          "station": "Hub0"
+        },
+        {
+          "arrival_sec": 68.48534596658654,
+          "bits": 500000.0,
+          "product_id": "final-routine_0",
+          "queued_sec": 47.485345966586536,
+          "start_sec": 47.485345966586536,
+          "station": "Hub0"
+        },
+        {
+          "arrival_sec": 43237.0,
+          "bits": 250000.0,
+          "product_id": "final-urgent_1",
+          "queued_sec": 43226.0,
+          "start_sec": 43226.0,
+          "station": "Hub1"
+        },
+        {
+          "arrival_sec": 43257.0,
+          "bits": 500000.0,
+          "product_id": "final-followup_1",
+          "queued_sec": 43227.40865369986,
+          "start_sec": 43236.0,
+          "station": "Hub1"
+        },
+        {
+          "arrival_sec": 43277.0,
+          "bits": 500000.0,
+          "product_id": "final-routine_1",
+          "queued_sec": 43237.3455314218,
+          "start_sec": 43256.0,
+          "station": "Hub1"
+        },
+        {
+          "arrival_sec": 86447.25,
+          "bits": 500000.0,
+          "product_id": "final-urgent_2",
+          "queued_sec": 86426.25,
+          "start_sec": 86426.25,
+          "station": "Hub2"
+        },
+        {
+          "arrival_sec": 86467.25,
+          "bits": 500000.0,
+          "product_id": "final-routine_2",
+          "queued_sec": 86436.50735967571,
+          "start_sec": 86446.25,
+          "station": "Hub2"
+        },
+        {
+          "arrival_sec": 86487.25,
+          "bits": 500000.0,
+          "product_id": "final-followup_2",
+          "queued_sec": 86446.62867305361,
+          "start_sec": 86466.25,
+          "station": "Hub2"
+        },
+        {
+          "arrival_sec": 129647.25,
+          "bits": 500000.0,
+          "product_id": "final-urgent_3",
+          "queued_sec": 129626.25,
+          "start_sec": 129626.25,
+          "station": "Hub3"
+        },
+        {
+          "arrival_sec": 129667.25,
+          "bits": 500000.0,
+          "product_id": "final-routine_3",
+          "queued_sec": 129636.51164745635,
+          "start_sec": 129646.25,
+          "station": "Hub3"
+        },
+        {
+          "arrival_sec": 129687.25,
+          "bits": 500000.0,
+          "product_id": "final-followup_3",
+          "queued_sec": 129646.63215585939,
+          "start_sec": 129666.25,
+          "station": "Hub3"
+        }
+      ],
+      "on_time": 8,
+      "products": {
+        "followup_1": {
+          "available_sec": 43259.0,
+          "on_time": true,
+          "start_sec": 43257.0
+        },
+        "followup_2": {
+          "available_sec": 86489.25,
+          "on_time": false,
+          "start_sec": 86487.25
+        },
+        "followup_3": {
+          "available_sec": 129689.25,
+          "on_time": false,
+          "start_sec": 129687.25
+        },
+        "routine_0": {
+          "available_sec": 70.48534596658654,
+          "on_time": true,
+          "start_sec": 68.48534596658654
+        },
+        "routine_1": {
+          "available_sec": 43279.0,
+          "on_time": true,
+          "start_sec": 43277.0
+        },
+        "routine_2": {
+          "available_sec": 86469.25,
+          "on_time": true,
+          "start_sec": 86467.25
+        },
+        "routine_3": {
+          "available_sec": 129669.25,
+          "on_time": true,
+          "start_sec": 129667.25
+        },
+        "urgent_0": {
+          "available_sec": 50.4761099206733,
+          "on_time": true,
+          "start_sec": 48.4761099206733
+        },
+        "urgent_2": {
+          "available_sec": 86449.25,
+          "on_time": true,
+          "start_sec": 86447.25
+        },
+        "urgent_3": {
+          "available_sec": 129649.25,
+          "on_time": true,
+          "start_sec": 129647.25
+        }
+      }
+    },
+    "checkpoint_sha256": "4c0b99964d20a1af186aadc5bdc879fdf2b2dac46aa54594bfd19051ec8bc56e",
+    "completed": 10,
+    "orbit_source": {
+      "eop_status": "prediction",
+      "epoch_utc": "2026-10-20T22:46:23.036752Z",
+      "key": "sentinel-2a",
+      "norad_id": 40697,
+      "scope": "SGP4 at TLE epoch, TEME to GCRS, J2 propagation. Synthetic formation and operations.",
+      "tle_sha256": "95d2a65012a24bdf1fc8ec6c0cc4c449ccbb59ccb8501edabd87185610fa1499"
+    },
+    "orders": [
+      {
+        "acquired_sec": 5.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 15.62100181009421,
+        "delivered_sec": 47.59123669373093,
+        "gateway": "d",
+        "id": "routine_0",
+        "imager": "a",
+        "processed_sec": 15.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub0"
+        ],
+        "route": [
+          "d"
+        ],
+        "station": "Hub0",
+        "status": "completed",
+        "target": "site0"
+      },
+      {
+        "acquired_sec": 5.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 15.671001810094234,
+        "delivered_sec": 37.58186742664245,
+        "gateway": "e",
+        "id": "urgent_0",
+        "imager": "b",
+        "processed_sec": 15.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub0"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub0",
+        "status": "completed",
+        "target": "site0"
+      },
+      {
+        "acquired_sec": 5.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 15.67100181009427,
+        "delivered_sec": null,
+        "gateway": "f",
+        "id": "followup_0",
+        "imager": "c",
+        "processed_sec": 15.0,
+        "reason": "required_artifact_expired",
+        "receiving_stations": [],
+        "route": [
+          "f"
+        ],
+        "station": "Hub0",
+        "status": "failed",
+        "target": "site0"
+      },
+      {
+        "acquired_sec": 43205.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 43215.620997822334,
+        "delivered_sec": 43237.451260998714,
+        "gateway": "d",
+        "id": "routine_1",
+        "imager": "a",
+        "processed_sec": 43215.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub1"
+        ],
+        "route": [
+          "d"
+        ],
+        "station": "Hub1",
+        "status": "completed",
+        "target": "site1"
+      },
+      {
+        "acquired_sec": 43205.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 43215.620996662634,
+        "delivered_sec": null,
+        "gateway": "e",
+        "id": "urgent_1",
+        "imager": "b",
+        "processed_sec": 43215.0,
+        "reason": "required_artifact_expired",
+        "receiving_stations": [
+          "Hub1"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub1",
+        "status": "failed",
+        "target": "site1"
+      },
+      {
+        "acquired_sec": 43205.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 43215.620995503195,
+        "delivered_sec": 43227.51432544207,
+        "gateway": "f",
+        "id": "followup_1",
+        "imager": "c",
+        "processed_sec": 43215.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub1"
+        ],
+        "route": [
+          "f"
+        ],
+        "station": "Hub1",
+        "status": "completed",
+        "target": "site1"
+      },
+      {
+        "acquired_sec": 86405.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 86415.6213240397,
+        "delivered_sec": 86436.61315982477,
+        "gateway": "e",
+        "id": "routine_2",
+        "imager": "a",
+        "processed_sec": 86415.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub2"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub2",
+        "status": "completed",
+        "target": "site2"
+      },
+      {
+        "acquired_sec": 86405.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 86415.62132092653,
+        "delivered_sec": 86426.35568335769,
+        "gateway": "f",
+        "id": "urgent_2",
+        "imager": "b",
+        "processed_sec": 86415.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub2"
+        ],
+        "route": [
+          "f"
+        ],
+        "station": "Hub2",
+        "status": "completed",
+        "target": "site2"
+      },
+      {
+        "acquired_sec": 86405.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 86425.62066046201,
+        "delivered_sec": 86446.73467401574,
+        "gateway": "e",
+        "id": "followup_2",
+        "imager": "c",
+        "processed_sec": 86415.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub2"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub2",
+        "status": "completed",
+        "target": "site2"
+      },
+      {
+        "acquired_sec": 129605.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 129615.62132145267,
+        "delivered_sec": 129636.61739053701,
+        "gateway": "e",
+        "id": "routine_3",
+        "imager": "a",
+        "processed_sec": 129615.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub3"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub3",
+        "status": "completed",
+        "target": "site3"
+      },
+      {
+        "acquired_sec": 129605.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 129615.62131673156,
+        "delivered_sec": 129626.35562459358,
+        "gateway": "f",
+        "id": "urgent_3",
+        "imager": "b",
+        "processed_sec": 129615.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub3"
+        ],
+        "route": [
+          "f"
+        ],
+        "station": "Hub3",
+        "status": "completed",
+        "target": "site3"
+      },
+      {
+        "acquired_sec": 129605.0,
+        "cpu_sec": 10.0,
+        "custody_sec": 129625.62065837649,
+        "delivered_sec": 129646.73810172957,
+        "gateway": "e",
+        "id": "followup_3",
+        "imager": "c",
+        "processed_sec": 129615.0,
+        "reason": null,
+        "receiving_stations": [
+          "Hub3"
+        ],
+        "route": [
+          "e"
+        ],
+        "station": "Hub3",
+        "status": "completed",
+        "target": "site3"
+      }
+    ],
+    "report_sha256": "1195e10ce3125c6a4aea8224fac7e1f976cee92032f87f82bfe5c0ef944676c5",
+    "schema": "space-env.fleet-eo/1",
+    "sha256": "bf34dd3c04af4ec6600adc5135d5e56274ee71c405bd8925d39eaec10ea6f72b",
+    "specification": {
+      "archive": {
+        "assembly_sec": 2.0,
+        "latency_sec": 1.0,
+        "rate_bps": 25000
+      },
+      "downlink_attempts": 4,
+      "fleet": {
+        "allow_predicted_eop": true,
+        "catalog_anchor": "sentinel-2a",
+        "coordination_sec": 0,
+        "forwarding": {},
+        "gateways": {
+          "d": 0.6,
+          "e": 0.8,
+          "f": 1.0
+        },
+        "imagers": {
+          "a": 0.0,
+          "b": 0.2,
+          "c": 0.4
+        },
+        "link_outages": {},
+        "losses": {
+          "d": 86408
+        },
+        "parallel": true,
+        "radio_incidents": {
+          "e": [
+            [
+              43226,
+              43240
+            ]
+          ]
+        },
+        "stations": {
+          "Hub0": {
+            "incidents": [
+              [
+                26,
+                36
+              ]
+            ],
+            "lat_deg": 5.500174172807466e-05,
+            "lon_deg": -4.039280536535863,
+            "outages": []
+          },
+          "Hub1": {
+            "incidents": [],
+            "lat_deg": 53.359981348500035,
+            "lon_deg": 164.342609926243,
+            "outages": []
+          },
+          "Hub2": {
+            "incidents": [],
+            "lat_deg": 70.06642363616199,
+            "lon_deg": -159.64606859590057,
+            "outages": []
+          },
+          "Hub3": {
+            "incidents": [],
+            "lat_deg": 17.61129667769291,
+            "lon_deg": -1.3152675783362826,
+            "outages": []
+          }
+        },
+        "targets": {
+          "site0": {
+            "lat_deg": 5.500174172807466e-05,
+            "lon_deg": -4.039280536535863
+          },
+          "site1": {
+            "lat_deg": 53.359981348500035,
+            "lon_deg": 164.342609926243
+          },
+          "site2": {
+            "lat_deg": 70.06642363616199,
+            "lon_deg": -159.64606859590057
+          },
+          "site3": {
+            "lat_deg": 17.61129667769291,
+            "lon_deg": -1.3152675783362826
+          }
+        }
+      },
+      "ground_closed_until_sec": 0,
+      "horizon_sec": 172800,
+      "orders": [
+        {
+          "backup_stations": [],
+          "deadline_sec": 85,
+          "id": "routine_0",
+          "priority": 4,
+          "release_sec": 0,
+          "station": "Hub0",
+          "target": "site0"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 52,
+          "id": "urgent_0",
+          "priority": 3,
+          "release_sec": 0,
+          "station": "Hub0",
+          "target": "site0"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 65,
+          "id": "followup_0",
+          "priority": 2,
+          "release_sec": 0,
+          "station": "Hub0",
+          "target": "site0"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 43285,
+          "id": "routine_1",
+          "priority": 4,
+          "release_sec": 43200,
+          "station": "Hub1",
+          "target": "site1"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 43252,
+          "id": "urgent_1",
+          "priority": 3,
+          "release_sec": 43200,
+          "station": "Hub1",
+          "target": "site1"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 43265,
+          "id": "followup_1",
+          "priority": 2,
+          "release_sec": 43200,
+          "station": "Hub1",
+          "target": "site1"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 86485,
+          "id": "routine_2",
+          "priority": 4,
+          "release_sec": 86400,
+          "station": "Hub2",
+          "target": "site2"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 86452,
+          "id": "urgent_2",
+          "priority": 3,
+          "release_sec": 86400,
+          "station": "Hub2",
+          "target": "site2"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 86465,
+          "id": "followup_2",
+          "priority": 2,
+          "release_sec": 86400,
+          "station": "Hub2",
+          "target": "site2"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 129685,
+          "id": "routine_3",
+          "priority": 4,
+          "release_sec": 129600,
+          "station": "Hub3",
+          "target": "site3"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 129652,
+          "id": "urgent_3",
+          "priority": 3,
+          "release_sec": 129600,
+          "station": "Hub3",
+          "target": "site3"
+        },
+        {
+          "backup_stations": [],
+          "deadline_sec": 129665,
+          "id": "followup_3",
+          "priority": 2,
+          "release_sec": 129600,
+          "station": "Hub3",
+          "target": "site3"
+        }
+      ]
+    },
+    "time_sec": 172800.0,
+    "decision_count": 48
+  }
+}

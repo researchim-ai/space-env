@@ -9,8 +9,8 @@ from space_env.tasks.catalog import mission_catalog, mission_recipe, run_mission
 
 def test_catalog_identity_and_schedule():
     catalog = mission_catalog()
-    assert len(catalog["missions"]) == 28
-    assert len({r["id"] for r in catalog["missions"]}) == 28
+    assert len(catalog["missions"]) == 40
+    assert len({r["id"] for r in catalog["missions"]}) == 40
     for row in catalog["missions"]:
         recipe = mission_recipe(row["id"])
         assert row["recipe_sha256"] == digest(recipe)
@@ -43,4 +43,16 @@ def test_defensive_exports():
 @pytest.mark.parametrize("policy", ["wait", "reference"])
 def test_native_execution(policy):
     record = run_mission("finite/finite-central", policy=policy)
+    assert record["metrics"]["success"] == (policy == "reference")
+
+
+@pytest.mark.parametrize("policy", ["wait", "reference"])
+def test_orbital_catalog_execution_finishes_within_budget(policy):
+    record = run_mission("orbital/orbit_raise", policy=policy)
+    assert record["metrics"]["success"] == (policy == "reference")
+
+
+@pytest.mark.parametrize("policy", ["wait", "reference"])
+def test_rtn_catalog_execution(policy):
+    record = run_mission("rtn/along_track_raise", policy=policy)
     assert record["metrics"]["success"] == (policy == "reference")

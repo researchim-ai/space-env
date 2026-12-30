@@ -9,8 +9,9 @@ from __future__ import annotations
 import math
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
+from space_env.reference.elements import elliptic_elements
 from space_env.reference.spacecraft_bus import quaternion_angle
 from space_env.runtime.schema import FiniteScalar, StrictModel
 
@@ -25,6 +26,15 @@ class _Condition(StrictModel):
 
 
 class DeliveryGoal(_Condition):
+    waive_cancelled: bool = Field(default=False, strict=True)
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        data = handler(self)
+        if not self.waive_cancelled:
+            data.pop("waive_cancelled", None)
+        return data
+
     kind: Literal["delivery"]
     request_ids: tuple[str, ...] = Field(min_length=1, max_length=256)
 
@@ -151,6 +161,53 @@ class RelativeOrbitGoal(_ActorGoal):
         return self
 
 
+class OrbitElementsGoal(_ActorGoal):
+    kind: Literal["orbit_elements"]
+    completion: Literal["maintain", "achieve"] = "achieve"
+    frame: Literal["GCRS"] = "GCRS"
+    at_sec: float = Field(gt=1e-9, le=259200, strict=True)
+    time_tolerance_sec: float = Field(default=1e-6, gt=0, le=1, strict=True)
+    perigee_radius_m: FiniteScalar = Field(gt=0, le=1e10)
+    apogee_radius_m: FiniteScalar = Field(gt=0, le=1e10)
+    radius_tolerance_m: FiniteScalar = Field(gt=0)
+    normal_gcrs: Vec3 = (0.0, 0.0, 1.0)
+    plane_tolerance_deg: FiniteScalar = Field(gt=0, le=180)
+    eccentricity_vector_gcrs: Vec3 | None = None
+    eccentricity_vector_tolerance: FiniteScalar | None = Field(default=None, gt=0, le=1)
+
+    @model_serializer(mode="wrap")
+    def optional_apsidal_orientation(self, handler):
+        value = handler(self)
+        if self.eccentricity_vector_gcrs is None:
+            value.pop("eccentricity_vector_gcrs", None)
+            value.pop("eccentricity_vector_tolerance", None)
+        return value
+
+    @model_validator(mode="after")
+    def applicability(self):
+        if (self.eccentricity_vector_gcrs is None) != (
+            self.eccentricity_vector_tolerance is None
+        ):
+            raise ValueError(
+                "eccentricity vector and tolerance must be supplied together"
+            )
+        if (
+            self.eccentricity_vector_gcrs is not None
+            and math.hypot(*self.eccentricity_vector_gcrs) >= 1
+        ):
+            raise ValueError("elliptic target eccentricity must be below one")
+        if self.perigee_radius_m > self.apogee_radius_m:
+            raise ValueError("perigee cannot exceed apogee")
+        if not math.isclose(math.hypot(*self.normal_gcrs), 1, abs_tol=1e-9, rel_tol=0):
+            raise ValueError("orbital plane normal must be unit GCRS vector")
+        if self.not_before_sec > self.at_sec + self.time_tolerance_sec:
+            raise ValueError("elements goal release misses its epoch window")
+        return self
+
+
+TIMED_ORBIT_GOALS = (OrbitGoal, RelativeOrbitGoal, OrbitElementsGoal)
+
+
 Condition = Annotated[
     DeliveryGoal
     | ProductDeliveryGoal
@@ -158,7 +215,8 @@ Condition = Annotated[
     | MomentumGoal
     | ImpulseGoal
     | OrbitGoal
-    | RelativeOrbitGoal,
+    | RelativeOrbitGoal
+    | OrbitElementsGoal,
     Field(discriminator="kind"),
 ]
 
@@ -184,8 +242,7 @@ class MissionGoal(StrictModel):
         if any(c.not_before_sec >= self.deadline_sec for c in self.conditions):
             raise ValueError("goal release must precede deadline")
         if any(
-            isinstance(c, (OrbitGoal, RelativeOrbitGoal))
-            and c.at_sec > self.deadline_sec
+            isinstance(c, TIMED_ORBIT_GOALS) and c.at_sec > self.deadline_sec
             for c in self.conditions
         ):
             raise ValueError("orbit target epoch exceeds goal deadline")
@@ -239,7 +296,7 @@ def validate_goal(goal, runtime, controlled_actors, *, declared_requests=()):
                 runtime, condition.reference_actor
             ):
                 raise ValueError("relative goal requires two native dynamic orbits")
-        if isinstance(condition, OrbitGoal) and "orbit" not in obs:
+        if isinstance(condition, (OrbitGoal, OrbitElementsGoal)) and "orbit" not in obs:
             raise ValueError("orbit goal requires current dynamic GCRS telemetry")
     for actor, limits in goal.limits.items():
         if actor not in actors:
@@ -289,7 +346,9 @@ def evaluate_goal(goal, runtime, *, previous_failures=(), previous_achievements=
         if isinstance(c, DeliveryGoal):
             requests = report["lifecycle"]["requests"]
             row["met"] = all(
-                requests.get(r, {}).get("status") == "completed" for r in c.request_ids
+                requests.get(r, {}).get("status") in (
+                    {"completed", "cancelled"} if c.waive_cancelled else {"completed"}
+                ) for r in c.request_ids
             )
         elif isinstance(c, ProductDeliveryGoal):
             products = {p["id"]: p for p in report["products"]}
@@ -305,6 +364,7 @@ def evaluate_goal(goal, runtime, *, previous_failures=(), previous_achievements=
                 "body_impulse": {"body_burn"},
                 "orbit_state": {"finite_burn", "body_burn", "impulse"},
                 "relative_orbit": {"finite_burn", "body_burn", "impulse"},
+                "orbit_elements": {"finite_burn", "body_burn", "impulse"},
             }[c.kind]
             completed = [
                 r
@@ -390,6 +450,56 @@ def evaluate_goal(goal, runtime, *, previous_failures=(), previous_achievements=
                 row["met"] = (
                     proof and not busy and math.hypot(*errors) <= c.tolerance_ns
                 )
+            elif isinstance(c, OrbitElementsGoal):
+                try:
+                    elements = elliptic_elements(local["orbit"]["state_si"])
+                except ValueError:
+                    row["elements_valid"] = False
+                else:
+                    row["elements_valid"] = True
+                    row["elements"] = elements
+                    # atan2(cross,dot) stays well conditioned for tiny plane errors.
+                    n, target = elements["normal_gcrs"], c.normal_gcrs
+                    cross = [
+                        n[1] * target[2] - n[2] * target[1],
+                        n[2] * target[0] - n[0] * target[2],
+                        n[0] * target[1] - n[1] * target[0],
+                    ]
+                    angle = math.degrees(
+                        math.atan2(
+                            math.hypot(*cross), sum(a * b for a, b in zip(n, target))
+                        )
+                    )
+                    row["errors"] = {
+                        "perigee_radius_error_m": elements["perigee_radius_m"]
+                        - c.perigee_radius_m,
+                        "apogee_radius_error_m": elements["apogee_radius_m"]
+                        - c.apogee_radius_m,
+                        "plane_error_deg": angle,
+                    }
+                    row["met"] = (
+                        proof
+                        and abs(now - c.at_sec) <= c.time_tolerance_sec
+                        and all(
+                            abs(row["errors"][key]) <= c.radius_tolerance_m
+                            for key in (
+                                "perigee_radius_error_m",
+                                "apogee_radius_error_m",
+                            )
+                        )
+                        and angle <= c.plane_tolerance_deg
+                    )
+                    if c.eccentricity_vector_gcrs is not None:
+                        error = math.dist(
+                            elements["eccentricity_vector_gcrs"],
+                            c.eccentricity_vector_gcrs,
+                        )
+                        row["errors"]["eccentricity_vector_error"] = error
+                        row["met"] = (
+                            row["met"] and error <= c.eccentricity_vector_tolerance
+                        )
+                if now > c.at_sec + c.time_tolerance_sec and c.id not in achieved:
+                    failures.add("orbit_window_missed:" + c.id)
             elif isinstance(c, (OrbitGoal, RelativeOrbitGoal)):
                 state = local["orbit"]["state_si"]
                 if isinstance(c, RelativeOrbitGoal):
@@ -514,13 +624,58 @@ GOAL_FEATURES = (
 )
 
 RELATIVE_GOAL_FEATURES = ("reference_index", "range_m", "min_range_m")
+ELEMENT_GOAL_FEATURES = (
+    "perigee_radius_m",
+    "apogee_radius_m",
+    "semimajor_axis_m",
+    "eccentricity",
+    "inclination_deg",
+    "perigee_radius_error_m",
+    "apogee_radius_error_m",
+    "plane_error_deg",
+    "target_perigee_radius_m",
+    "target_apogee_radius_m",
+    "radius_tolerance_m",
+    "plane_tolerance_deg",
+    "target_normal_x",
+    "target_normal_y",
+    "target_normal_z",
+)
+
+
+ECCENTRICITY_GOAL_FEATURES = (
+    "eccentricity_x",
+    "eccentricity_y",
+    "eccentricity_z",
+    "target_eccentricity_x",
+    "target_eccentricity_y",
+    "target_eccentricity_z",
+    "eccentricity_vector_error",
+    "eccentricity_vector_tolerance",
+)
 
 
 def goal_columns(goal):
     return (
-        GOAL_FEATURES + RELATIVE_GOAL_FEATURES
-        if any(isinstance(c, RelativeOrbitGoal) for c in goal.conditions)
-        else GOAL_FEATURES
+        (
+            GOAL_FEATURES + RELATIVE_GOAL_FEATURES
+            if any(isinstance(c, RelativeOrbitGoal) for c in goal.conditions)
+            else GOAL_FEATURES
+        )
+        + (
+            ELEMENT_GOAL_FEATURES
+            if any(isinstance(c, OrbitElementsGoal) for c in goal.conditions)
+            else ()
+        )
+        + (
+            ECCENTRICITY_GOAL_FEATURES
+            if any(
+                isinstance(c, OrbitElementsGoal)
+                and c.eccentricity_vector_gcrs is not None
+                for c in goal.conditions
+            )
+            else ()
+        )
     )
 
 
@@ -532,6 +687,7 @@ GOAL_KINDS = {
     "orbit_state": 5,
     "relative_orbit": 6,
     "product_delivery": 7,
+    "orbit_elements": 8,
 }
 GOAL_RESOURCE_FEATURES = (
     "actor_index",
@@ -547,7 +703,15 @@ GOAL_RESOURCE_FEATURES = (
 
 
 def goal_features(
-    row, deadline, now, actor_index=None, reference_index=None, *, relative=False
+    row,
+    deadline,
+    now,
+    actor_index=None,
+    reference_index=None,
+    *,
+    relative=False,
+    elements=False,
+    eccentricity=False,
 ):
     e, recipe = row["errors"], row["recipe"]
     values = {
@@ -601,7 +765,58 @@ def goal_features(
             values["min_range_m"] = recipe["min_range_m"]
         if reference_index is not None:
             values["reference_index"] = reference_index
-    columns = GOAL_FEATURES + RELATIVE_GOAL_FEATURES if relative else GOAL_FEATURES
+    if row["kind"] == "orbit_elements":
+        values.update(
+            {
+                k: v
+                for k, v in row.get("elements", {}).items()
+                if k in ELEMENT_GOAL_FEATURES
+            }
+        )
+        values.update(e)
+        values.update(
+            {
+                "target_perigee_radius_m": recipe["perigee_radius_m"],
+                "target_apogee_radius_m": recipe["apogee_radius_m"],
+                "radius_tolerance_m": recipe["radius_tolerance_m"],
+                "plane_tolerance_deg": recipe["plane_tolerance_deg"],
+            }
+        )
+        values.update(
+            zip(
+                ("target_normal_x", "target_normal_y", "target_normal_z"),
+                recipe["normal_gcrs"],
+            )
+        )
+    if (
+        row["kind"] == "orbit_elements"
+        and recipe.get("eccentricity_vector_gcrs") is not None
+    ):
+        values.update(
+            zip(
+                (
+                    "target_eccentricity_x",
+                    "target_eccentricity_y",
+                    "target_eccentricity_z",
+                ),
+                recipe["eccentricity_vector_gcrs"],
+            )
+        )
+        if "elements" in row:
+            values.update(
+                zip(
+                    ("eccentricity_x", "eccentricity_y", "eccentricity_z"),
+                    row["elements"]["eccentricity_vector_gcrs"],
+                )
+            )
+        values["eccentricity_vector_tolerance"] = recipe[
+            "eccentricity_vector_tolerance"
+        ]
+    columns = (
+        (GOAL_FEATURES + RELATIVE_GOAL_FEATURES if relative else GOAL_FEATURES)
+        + (ELEMENT_GOAL_FEATURES if elements else ())
+        + (ECCENTRICITY_GOAL_FEATURES if eccentricity else ())
+    )
     return [values.get(k, 0.0) for k in columns], [int(k in values) for k in columns]
 
 

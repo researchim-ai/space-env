@@ -142,7 +142,9 @@ class DecisionSession:
 
 
 def restore(value):
+    from space_env.industrial.adaptive_coverage import AdaptiveCoverageSession
     from space_env.industrial.campaign import AgentCampaignSession
+    from space_env.industrial.joint_campaign import JointCampaignSession
     from space_env.industrial.native_proximity import NativeProximitySession
     from space_env.industrial.native_service import NativeServiceSession
     from space_env.industrial.operations import OperationsSession
@@ -153,6 +155,8 @@ def restore(value):
     types = {
         c.kind: c
         for c in (
+            AdaptiveCoverageSession,
+            JointCampaignSession,
             AgentCampaignSession,
             OperationsSession,
             ProximitySession,

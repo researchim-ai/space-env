@@ -7,6 +7,7 @@ from typing import Protocol, runtime_checkable
 
 from space_env.runtime.schema import RuntimeCommand, ScenarioSpec
 from space_env.simulation.commands import MissionCommand
+from space_env.simulation.owned import owned_copy
 from space_env.simulation.snapshot import encode, world_from_payload, world_payload
 
 
@@ -101,7 +102,7 @@ class ReferenceBackend:
                 if (
                     p is None
                     or p.actor != c.actor_id
-                    or (p.destination and p.destination != c.destination_id)
+                    or not p.accepts(c.destination_id)
                 ):
                     raise ValueError("downlink product ownership/destination mismatch")
         elif c.kind == "processing" and c.product_id:
@@ -140,6 +141,7 @@ class ReferenceBackend:
             dt, actions, products=products, processing=processing, processing_jobs=jobs,
             relay_controls=[r["command"]["command_id"] for r in active if r["command"]["kind"]=="relay"],
             relay_blocked=[r["command"]["actor_id"] for r in active if r["command"]["kind"] not in {"relay","wait"}],
+            _emit_report=False,
         )
         return {}
 
@@ -203,6 +205,14 @@ class ReferenceBackend:
         }
 
     def capture(self):
+        from space_env.reference.operations import ReferenceDownlinkMission
+
+        if type(self.mission) is ReferenceDownlinkMission:
+            cloned = object.__new__(ReferenceDownlinkMission)
+            memo = {id(self.mission): cloned}
+            cloned.__dict__ = owned_copy(self.mission.__dict__, memo)
+            return cloned
+        # Extensions and subclasses retain their standard deepcopy hooks.
         return copy.deepcopy(self.mission)
 
     def restore(self, state):

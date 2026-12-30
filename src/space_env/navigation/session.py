@@ -104,7 +104,8 @@ class NavigationSession:
             actor = command["actor_id"]
             if actor not in filters or command["kind"] != "finite_burn":
                 continue
-            if self._specs[actor].control_profile != "inertial_finite_burn":
+            required={"GCRS":"inertial_finite_burn","RTN":"rtn_finite_burn"}[command["burn"]["frame"]]
+            if self._specs[actor].control_profile != required:
                 raise ValueError(
                     "finite burn requires explicit estimator control profile"
                 )
@@ -118,7 +119,8 @@ class NavigationSession:
                     "start": row["start_sec"],
                     "end": row["until_sec"],
                     "thrust_n": command["burn"]["thrust_n"],
-                    "direction_gcrs": list(command["burn"]["direction_gcrs"]),
+                    **({"frame":"RTN","direction_rtn":list(command["burn"]["direction_rtn"])}
+                       if command["burn"]["frame"]=="RTN" else {"direction_gcrs":list(command["burn"]["direction_gcrs"])}),
                 },
             )
             if row["status"] == "cancelled":
@@ -271,7 +273,7 @@ class NavigationSession:
             "prediction_profile": {
                 "force": spec.force_profile,
                 "control": spec.control_profile,
-                "mass": "declared deterministic propulsion",
+                "mass": "declared nominal deterministic propulsion",
             },
             "scope": "synthetic instantaneous measurements; known ideal beacon if present; declared-force EKF with nominal known controls; no own truth state",
         }
@@ -286,6 +288,33 @@ class NavigationSession:
             if actor not in self._filters:
                 raise ValueError("unknown navigation actor")
             return copy.deepcopy(self._filters[actor]["history"])
+
+    def control_history(self, actor):
+        """Known nominal commands, including the remembered cancellation epoch.
+
+        No executed force, injected bias, true mass or future provider queries.
+        Burn endpoints are snapshots: later cancellation may only shorten them.
+        """
+        with self._lock:
+            if actor not in self._filters:
+                raise ValueError("unknown navigation actor")
+            rows = []
+            for row in own_impulses(self._runtime, actor):
+                rows.append({
+                    "actor": actor, "command_id": row["command"]["command_id"],
+                    "kind": "impulse", "start_sec": row["start_sec"],
+                    "frame": "GCRS", "delta_v_m_s": row["command"]["impulse"]["delta_v_m_s"],
+                    "velocity_covariance_si": [list(r) for r in self._specs[actor].impulse_velocity_cov_m2_s2],
+                })
+            for command_id, burn in self._filters[actor]["burns"].items():
+                rtn = burn.get("frame") == "RTN"
+                rows.append({
+                    "actor": actor, "command_id": command_id, "kind": "finite_burn",
+                    "start_sec": burn["start"], "end_sec": burn["end"],
+                    "frame": "RTN" if rtn else "GCRS", "thrust_n": burn["thrust_n"],
+                    "direction": burn["direction_rtn"] if rtn else burn["direction_gcrs"],
+                })
+            return copy.deepcopy(sorted(rows, key=lambda r: (r["start_sec"], r["command_id"])))
 
     def advance(self, dt_sec, *, expected_revision, idempotency_key):
         with self._lock:

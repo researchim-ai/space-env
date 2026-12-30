@@ -177,7 +177,9 @@ def propagate(
             a = acceleration(state, initial.epoch.shifted(float(clock)), context, current_model)
         if thrust is not None:
             mass = thrust.mass(model.mass_kg, clock)
-            a += thrust.thrust_n / mass * np.asarray(thrust.direction_at(clock))
+            direction = (thrust.direction_from_state(state) if hasattr(thrust, "direction_from_state")
+                         else thrust.direction_at(clock))
+            a += thrust.thrust_n / mass * np.asarray(direction)
         return np.concatenate((state[3:], a))
 
     if thrust is not None and hasattr(thrust, "direction_step_sec"):

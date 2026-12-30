@@ -59,12 +59,20 @@ class OnboardProduct(_Config):
     deadline_sec: float = Field(gt=0)
     priority: int = Field(default=0, ge=0)
     destination: str = ""
+    backup_stations: tuple[str, ...] = Field(default=(), max_length=32)
+
+    def accepts(self, station):
+        return not self.destination or station == self.destination or station in self.backup_stations
+
     processing_sec: float = Field(default=0., ge=0)
     workspace_bits: float = Field(default=0., ge=0)
     depends_on: tuple[str, ...] = Field(default=(), max_length=128)
 
     @model_validator(mode="after")
     def dependency_work(self):
+        if self.backup_stations and (not self.destination or self.destination in self.backup_stations
+                or len(set(self.backup_stations)) != len(self.backup_stations)):
+            raise ValueError("backup stations require distinct destinations and a primary")
         if self.depends_on and self.processing_sec <= 0:
             raise ValueError("dependent products require positive processing work")
         return self
@@ -132,7 +140,7 @@ class ReferenceDownlinkMission:
                 raise ValueError("duplicate product or unknown actor")
             if product.ready_sec >= product.deadline_sec or product.deadline_sec > self.horizon_sec:
                 raise ValueError("product requires ready < deadline <= horizon")
-            if product.destination and product.destination not in self.stations:
+            if (product.destination and product.destination not in self.stations) or set(product.backup_stations) - self.stations.keys():
                 raise ValueError("unknown product destination")
             if product.workspace_bits > self.vehicles[product.actor].memory_bits:
                 raise ValueError("processing workspace exceeds memory")
@@ -334,7 +342,7 @@ class ReferenceDownlinkMission:
         ready = [p for p in self.products.values() if p.actor == actor and self.remaining[p.id] > 0
                  and self.processing_remaining[p.id] == 0
                  and not self.retained_for(p.id)
-                 and p.ready_sec <= self.clock + 1e-9 and (not p.destination or p.destination == station)]
+                 and p.ready_sec <= self.clock + 1e-9 and p.accepts(station)]
         return min(ready, key=lambda p: (-p.priority, p.deadline_sec, p.id)) if ready else None
 
     def _generation(self, actor: str, midpoint: float) -> float:
@@ -383,7 +391,10 @@ class ReferenceDownlinkMission:
 
     def step(self, dt_sec: float, actions: dict[str, str | None], *,
              products: dict[str, str] | None = None, processing: dict[str, bool] | None = None,
-             processing_jobs: dict[str, str] | None = None, relay_controls=(), relay_blocked=()) -> dict:
+             processing_jobs: dict[str, str] | None = None, relay_controls=(), relay_blocked=(),
+             _emit_report: bool = True) -> dict:
+        if type(_emit_report) is not bool:
+            raise ValueError("report selection must be boolean")
         if isinstance(dt_sec, bool) or not math.isfinite(dt_sec) or dt_sec <= 1e-9 or self.clock+dt_sec > self.horizon_sec+1e-9:
             raise ValueError("step must exceed 1ns, be finite and within horizon")
         if actions.keys() - self.vehicles.keys() or any(s is not None and s not in self.stations for s in actions.values()):
@@ -405,14 +416,22 @@ class ReferenceDownlinkMission:
             product = self.products.get(product_id)
             station = actions.get(actor)
             if (product is None or product.actor != actor or station is None
-                    or (product.destination and product.destination != station)):
+                    or not product.accepts(station)):
                 raise ValueError("selected product requires its owner and a compatible station action")
         checkpoint = (self.clock, dict(self.remaining), dict(self.energy_wh), dict(self.unserved_base_wh),
                       dict(self.generated_wh), dict(self.consumed_wh), dict(self.curtailed_wh),
                       dict(self.tx_seconds), dict(self.temperature), dict(self.thermal_locked), dict(self.heat_j), dict(self.rejected_heat_j),
                       dict(self.processing_remaining), dict(self.processing_seconds), dict(self.processing_completed), len(self.processing_intervals),
                       len(self.receipts), len(self.intervals))
-        radio_checkpoint = None if self.radio_network is None else copy.deepcopy(self.radio_network.__dict__)
+        # RF history rows are append-only. Snapshot live mutable state deeply,
+        # retaining history identity and a truncation point for rollback.
+        radio_history = {} if self.radio_network is None else {
+            name: (getattr(self.radio_network, name), len(getattr(self.radio_network, name)))
+            for name in ("intervals", "transitions")
+        }
+        radio_checkpoint = None if self.radio_network is None else copy.deepcopy({
+            k: v for k, v in self.radio_network.__dict__.items() if k not in radio_history
+        })
         dtn_checkpoint = None if self.dtn is None else copy.deepcopy(self.dtn.__dict__)
         product_checkpoint, rx_checkpoint = dict(self.products), dict(self.rx_seconds)
         custody_inventory = None if self.dtn is None else (dict(self.cancelled),dict(self.discarded))
@@ -548,7 +567,7 @@ class ReferenceDownlinkMission:
                 self.clock += span
             if self.dtn is not None:
                 self.dtn.settle(self)
-            return self.report()
+            return self.report() if _emit_report else {}
         except Exception:
             self.products, self.rx_seconds = product_checkpoint, rx_checkpoint
             if custody_inventory is not None:
@@ -556,6 +575,9 @@ class ReferenceDownlinkMission:
             if dtn_checkpoint is not None:
                 self.dtn.__dict__ = dtn_checkpoint
             if radio_checkpoint is not None:
+                for name, (rows, length) in radio_history.items():
+                    del rows[length:]
+                    radio_checkpoint[name] = rows
                 self.radio_network.__dict__ = radio_checkpoint
             (self.clock, self.remaining, self.energy_wh, self.unserved_base_wh,
              self.generated_wh, self.consumed_wh, self.curtailed_wh,

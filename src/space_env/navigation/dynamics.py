@@ -7,10 +7,12 @@ from itertools import pairwise
 import numpy as np
 
 from space_env.core.propulsion import G0_M_S2
+from space_env.core.relative import rtn_basis
 from space_env.navigation.models import predict
 from space_env.reference.covariance import state_jacobian
 from space_env.reference.frames import FrameContext
 from space_env.reference.orbit import acceleration
+from space_env.reference.rtn_linearization import rtn_direction_jacobian
 from space_env.reference.time import EOPSeries, Epoch
 
 
@@ -83,19 +85,35 @@ class DeclaredDynamics:
             if not self.perturbed and not active:
                 x, p = predict(x, p, right - left, psd)
                 continue
+            rtn = bool(active and active[0].get("frame") == "RTN")
             force = (
                 np.zeros(3)
                 if not active
-                else active[0]["thrust_n"] * np.asarray(active[0]["direction_gcrs"])
+                else active[0]["thrust_n"]
+                * np.asarray(
+                    active[0]["direction_rtn"] if rtn else active[0]["direction_gcrs"]
+                )
             )
 
-            def dynamics(t, state, left=left, force=force):
+            def dynamics(t, state, left=left, force=force, rtn=rtn, active=active):
                 clock = left + t
                 mass = self.nominal_mass(clock, impulses, seen, burns)
                 model = replace(self.model, mass_kg=mass)
                 epoch = self.epoch.shifted(clock)
-                value = acceleration(state, epoch, self.context, model) + force / mass
+                applied_force = (
+                    rtn_basis(state[:3], state[3:]) @ force if rtn else force
+                )
+                value = (
+                    acceleration(state, epoch, self.context, model)
+                    + applied_force / mass
+                )
                 jacobian = state_jacobian(state, epoch, self.context, model)
+                if rtn:
+                    jacobian[3:, :] += (
+                        active[0]["thrust_n"]
+                        / mass
+                        * rtn_direction_jacobian(state, active[0]["direction_rtn"])
+                    )
                 return value, jacobian
 
             x, p = predict(x, p, right - left, psd, dynamics=dynamics)

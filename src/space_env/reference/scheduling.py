@@ -55,7 +55,7 @@ def plan_remaining_downlinks(source: ReferenceDownlinkMission, *, decision_sec: 
                           and mission.remaining[p.id] > 0 and p.ready_sec <= mission.clock+1e-9
                           and mission.processing_remaining[p.id] == 0
                           and not mission.retained_for(p.id)
-                          and (not p.destination or p.destination == station)] if select_products
+                          and p.accepts(station)] if select_products
                          else [mission._product(actor, station)])
                 queue = [p for p in queue if p is not None
                          and p.deadline_sec-mission.clock-mission.remaining[p.id]/rate >= -1e-9

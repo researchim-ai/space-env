@@ -349,3 +349,547 @@ gate. Остаются независимые периоды/задержки в
 каждого формата повторно исполняет миссию; это корректно, но дорого на
 длительном горизонте. Оптимизация требует отдельной проверки эквивалентности,
 а не отключения replay или перепривязки старых записей.
+
+### Орбитальные постановки, 16 ноября 2026
+
+[Orbital maneuver missions](ORBITAL_MANEUVER_MISSIONS.md) добавляет семь
+целей маневрирования и переиспользуемый `orbit_elements` goal: подъём/снижение,
+круговизация, плоскость, апсиды и снижение перигея для утилизации.
+Это центральные импульсные Earth-задачи с native топливом, а не новые модели
+возмущений/атмосферы. Общее число каталожных рецептов —35.
+
+Следующие блоки расширения именно моделирования: GEO/длительное удержание
+с возмущениями и конечной тягой; телекоммуникационные потоки/QoS/handover;
+научные наведения с накоплением экспозиции и ограничениями засветки;
+многоэтапные inspection/abort и относительная навигация. Стыковка/заправка
+требуют контактной динамики; атмосферный вход —собственной модели атмосферы,
+аэродинамики и тепла. Не называть эти постановки реализованными по одному
+названию сценария или критерия. Для каждого блока нужны исполнение,
+отрицательные случаи, ресурсные балансы, аналитические/независимые проверки
+и полная воспроизводимость исходных эпизодов.
+
+### Конечная RTN-тяга, 16 ноября 2026
+
+[RTN finite thrust](RTN_FINITE_THRUST_MISSIONS.md) добавляет пересчёт
+локального базиса по текущему интегрируемому состоянию, пять задач
+поперечной/радиальной/нормальной тяги и проверку ориентации эллипса
+по вектору эксцентриситета. Каталог —40 рецептов. Это идеальное наведение,
+не BODY/ADCS-модель. RTN covariance/EKF явно не поддержаны до реализации
+state-dependent Jacobian. Далее нужны наведение с реальной ориентацией
+и ограничениями, вариационная модель/сенсорное управление, затем
+многоэтапные/длительные задачи с согласованным бюджетом ошибок и ресурсов.
+
+### RTN: ковариация и оценивание, 16 ноября 2026
+
+[RTN uncertainty](RTN_UNCERTAINTY.md) добавляет аналитическую производную
+state-following направления по шести координатам, STM/native P и opt-in
+`rtn_finite_burn` EKF. Jacobian/STM проверяются возмущёнными расчётами;
+примерные миссии доставки дают noisy/delayed/dropout наблюдения отдельно
+от trainer-only ошибок. Это не снятие запрета truth-based orbital goals
+для сенсорных task-проекций. Далее нужны безопасные орбитальные цели для
+оценочного управления, uncertainty по массе/исполнению/наведению и
+Monte Carlo-исследования NIS/NEES/coverage. Не трактовать положительную
+полуопределённость P или один удачный seed как полётную калибровку.
+
+### Ошибки исполнения конечной тяги, 16 ноября 2026
+
+[Finite-burn execution errors](FINITE_BURN_EXECUTION_ERRORS.md): разделены
+командные и фактические сила, Isp и направление. Поддержаны постоянные
+ошибки GCRS/RTN-команд, фактический расход и пределы, отмена и checkpoint;
+сенсорный EKF продолжает использовать номинальную команду. Десять сценариев
+сохраняют replayable RL и номинальную SFT-демонстрацию доставки. Не добавлять
+их к числу уникальных физических постановок каталога: это варианты одного
+процесса доставки. Не заявлять по ним адаптивное управление или калибровку.
+Далее: безопасные орбитальные цели на оценках, оценивание bias/массы,
+много-seed consistency/coverage, ограничения ориентации и переходные
+процессы двигателя. Постоянный перекос в RTN не заменяет rigid-body ADCS.
+
+### Орбитальное управление по оценке состояния, 16 ноября 2026
+
+[Estimated orbital control](ESTIMATED_ORBIT_CONTROL.md): отдельный opt-in
+контракт кампании допускает абсолютные орбитальные цели только у оценщика
+в фиксированный конечный момент. Прямые sensor-task physical residuals
+по-прежнему запрещены. Публичная pulse-политика выбирает ±RTN-команды
+по EKF и объявленной цели; данные сравнивают feedback с open-loop,
+ожиданием, обратной тягой и blackout. Это локальная 100-секундная задача
+при центральной гравитации и фиксированных ошибках, не полная миссия
+с ограничениями безопасности. Далее нужны новые геометрии/временные
+масштабы, held-out splits, engine-bias/масса в оценщике, constrained guidance,
+ориентация и независимые физические эталоны. Не выдавать три seeds одного
+смещения за статистическую гарантию или внешний промышленный benchmark.
+
+### Бюджеты и дискретный радиальный коридор, 16 ноября 2026
+
+[Constrained orbital control](CONSTRAINED_ORBIT_CONTROL.md): публичное
+резервирование полного командного импульса, отсев по инженерной границе
+расхода и приближённым навигационным/двигательным запасам; у оценщика —
+фактический расход и радиус на сетке, влияющие на терминальный успех
+и отдельный штраф за нарушения. Парные сценарии отличают недостижение
+цели без нарушения от достижения координат ценой нарушения. Runtime
+не является аппаратным interlock по этим ограничениям. Далее нужны
+непрерывное оценивание траектории, корректная uncertainty propagation,
+constrained guidance с actuator states и независимая аппаратная валидация.
+
+### Радиальная огибающая интерполянта, 16 ноября 2026
+
+[Radial interpolant envelopes](RADIAL_INTERPOLANT_ENVELOPE.md): opt-in
+терминальный расчёт границ радиуса внутри сохранённых кубических дуг,
+интервальные коэффициенты Бернштейна, корректное обрезание неисполненных
+прогнозов и явное unresolved при недостаточных доказательствах.
+Контрпример показывает пропуск пика сеткой и исключается из обучающих
+выгрузок при ложноположительном sampled-исходе. Это огибающая native
+интерполянта, не независимая непрерывная граница физической траектории.
+Далее: оценки погрешности интеграции/интерполяции, uncertainty propagation,
+относительные траектории/keepout и независимая физическая валидация.
+
+### Попарная дистанция и сенсорное избегание сближения, 16 ноября 2026
+
+[Relative interpolant keepout](RELATIVE_INTERPOLANT_KEEPOUT.md): общая
+разбивка независимых дуг, интервальная разность GCRS-кубиков, terminal-only
+keepout с отдельным штрафом и unresolved без ложного успеха. Примеры
+соединяют независимый полёт двух аппаратов, шумные/задержанные оценки
+и ранний манёвр одного из них. Это геометрия сохранённых интерполянтов,
+не вероятность столкновения и не непрерывная физическая гарантия.
+Глобальный пункт continuous_relative_safety не считать закрытым: нужны
+границы физических ошибок и joint uncertainty. Далее — cross-covariance,
+constrained encounter planning, несколько активных аппаратов и независимые
+реальные encounter distributions. Число поддерживаемых task-сенсоров
+по-прежнему ограничено восемью; масштабирование на тысячи не проверено.
+
+### Совместная оценка Cartesian-ошибок, 18 ноября 2026
+
+[Joint Cartesian navigation](JOINT_CARTESIAN_NAVIGATION.md): отдельное
+сериализуемое ядро двух аппаратов сохраняет cross-covariance при прогнозе
+разными STM, общем аддитивном шуме и абсолютных/относительных измерениях.
+Миссии keepout используют консервативную границу `2(Pa+Pb)`, если корреляция
+неизвестна; не приравнивают сумму marginal P к совместной оценке.
+1 536 matched-linear/Gaussian попыток и новый replayable корпус keepout
+подтверждают ограниченный контракт, не реальную вероятность столкновения.
+Это **не** автоматический joint EKF поверх существующей native очереди:
+следом нужны packet identity, причинный replay задержанных измерений,
+управляемые номинальные дуги/STM, нелинейные consistency-исследования и
+кооперативное управление несколькими активными аппаратами. Глобальный
+`continuous_relative_safety` по-прежнему открыт; каталог остаётся 40 рецептов.
+
+### Причинный joint replay поверх native-сенсоров, 18 ноября 2026
+
+[Joint navigation packet replay](JOINT_NAVIGATION_PACKET_REPLAY.md):
+packet identity, bounded acquisition-order replay, delayed delivery, notices
+о drops и source-bound checkpoints; новая coasting-обёртка обрабатывает raw
+пакеты двух native-датчиков без повторного слияния их EKF posteriors.
+Атомарность распространяется на native-session и joint-stream; дубли запросов
+не меняют P. 182 локальных теста и три replay-серии, installed-wheel smoke.
+Это центральный пассивный режим, не controlled CampaignSession. Следом:
+известные управляемые дуги/масса, causal replay команды и измерения на общей
+эпохе, затем агентные решения по совместной P и новый SFT/RL-корпус.
+Полный replay/cold copy ограничены бюджетами; их масштабирование ещё не измерено.
+
+### Известные манёвры в совместном replay, 18 ноября 2026
+
+[Controlled joint navigation](CONTROLLED_JOINT_NAVIGATION.md): команды
+GCRS-импульсов и конечной GCRS/RTN-тяги, номинальная масса, ковариация
+импульса, оба активных аппарата и сокращение интервала при отмене.
+TaskSession экспортирует raw-доставленные пакеты и известную историю
+команд, сохраняя время отмены. 247 тестов, пять native-серий и отдельный RK4;
+installed wheel проверен вне checkout. Это явный central observer bridge:
+task.step и joint.receive пока две транзакции, campaign joint-view и
+агентная политика ещё не внедрены. Далее — их общий атомарный контракт,
+совместное constrained guidance и native-оцениваемый SFT/RL-корпус.
+P не включает uncertainty массы/исполнения; реальные physical bounds,
+нелинейная consistency и внешняя аппаратная валидация остаются открытыми.
+
+### Атомарный native/joint control, 18 ноября 2026
+
+[Atomic joint task session](ATOMIC_JOINT_TASK_SESSION.md) закрывает общий
+commit исполнения и совместной оценки для центрального двухаппаратного
+режима. Подготовленные кандидаты публикуются вместе; исключение после
+native-тяги, EKF или сериализации не меняет committed топливо/команды/время.
+Один revision, идемпотентность конкурентных запросов, source/environment-bound
+checkpoint и единственный joint view. 278 тестов, шесть native-серий,
+rollback witness и installed-wheel smoke. Это TaskSession, не CampaignSession:
+goals, агентная guidance-политика и SFT/RL-корпус остаются следующим блоком.
+Cold replay ограничен 128 решениями; быстрый fork и долгие миссии требуют
+отдельной проверки. Physically calibrated uncertainty/Pc не заявляются.
+
+### Atomic joint endpoint campaign и обучающие эпизоды, 20 ноября 2026
+
+[Joint campaign training](JOINT_CAMPAIGN_TRAINING.md) связывает атомарный
+native/joint commit с однофазным trainer-only endpoint scoring, топливом,
+радиальным коридором и pair keepout. Интегрированы IndustrialEpisode,
+restore и verified SFT/RL export через `joint_campaign` JSON tool adapter.
+321 локальный тест, восемь replay-эпизодов, 8 RL / 4 SFT строк;
+проверены также неуспехи и границы dataset eligibility. Teacher следует
+публичному расписанию, не выполняет closed-loop guidance или оптимизацию.
+Далее — политика по joint P с перепланированием, разнообразные геометрии
+и длительности/held-out splits, два активных аппарата и реальные consistency
+исследования. Multi-phase сенсорные кампании, perturbations/ADCS uncertainty,
+быстрый fork и физически подтверждённые safety/Pc остаются открытыми.
+
+### Public joint feedback guidance, 20 ноября 2026
+
+[Joint feedback guidance](JOINT_FEEDBACK_GUIDANCE.md): на каждом idle pulse
+boundary пересчитывается nonlinear nominal прогноз обоих аппаратов и полной
+joint P для coast/finite-burn кандидатов. Используются cross-covariance,
+командные резервы, fuel bound и sampled radius/keepout margins. Кандидат
+с исчерпанным топливом/ошибкой prediction отклоняется отдельно; базовый
+неприменимый coast не маскируется. 341 тест, парные feedback/open-loop/
+blackout сравнения, 8 RL / 3 SFT строк. При thrust 70%/130% без задержки
+цель достигнута с 6/3 pulses вместо номинальных 4; delayed-underpowered
+случай остался неуспешным и сохранён. Это scripted rolling baseline,
+не обученная/оптимальная guidance и не safety certificate.
+Следом — engine/mass bias и latency-aware guidance, более длинные планы
+с активными burns/cancel, held-out геометрии/много seeds и два управляемых
+актора в одном поиске. Cold replay, physical error bounds/Pc и внешняя
+аппаратная валидация по-прежнему не закрыты.
+
+### Оценивание effective execution gain, 20 ноября 2026
+
+[Execution gain estimation](EXECUTION_GAIN_ESTIMATION.md): opt-in 14-state
+joint RV/log-gain EKF, RV/η cross-covariance, Joseph updates и повтор полного
+известного command/packet пути при задержках. Gain-aware forecast сохраняет
+P14, не обнуляет correlations и не ослабляет fuel/command guards. Масса/Isp
+остаются номинальными; estimated κ — коэффициент ускорения, не отдельная
+flight-калибровка thrust/mass. 358 тестов, шесть paired episodes, 6 RL / 3 SFT
+строк. Delayed 70%/130% случаи достигли цели, nominal-filter/blackout
+контроли и tight-budget неуспехи сохранены. Пассивный B не получил ложного
+gain confidence. Далее — multi-seed consistency/misspecified priors,
+directional/time-varying errors и observability, оба активных актора,
+длинные планы и быстрый fork. Physical safety/Pc и аппаратная валидация открыты.
+
+### Нелинейная consistency execution EKF, 20 ноября 2026
+
+[Execution estimator consistency](EXECUTION_ESTIMATOR_CONSISTENCY.md):
+128 paired seeds × 6 профилей, два активных RTN-аппарата, независимый RK4
+reference, terminal joint/relative/gain NEES и NIS, Wilson coverage intervals,
+сохранение всех attempts и точный повтор отчёта. Проверяются неправильный
+prior, недооценённый R, направление тяги, blackout и не возбуждённый gain B.
+Все 768 попыток вычислены; результаты выявили недостаточную калибровку,
+а не закрыли её: matched gain coverage 87,5% при nominal 95%, blackout
+joint coverage 64,1%. Даже приемлемый последний NIS не исключает biased belief.
+Далее — nonlinear ensemble/cubature propagation с независимой проверкой,
+observable direction-error model, больше геометрий/длительностей и
+held-out исследования. Confidence, physical safety/Pc и flight calibration
+по-прежнему открыты; новых RL/SFT samples или LLM training здесь нет.
+
+### Cubature prediction для joint исполнения, 20 ноября 2026
+
+[Cubature execution prediction](EXECUTION_CUBATURE_PREDICTION.md): opt-in
+28-point spherical-radial nonlinear propagation, PSD/singular covariance
+roots без jitter, 14-state cross-covariance, dense-output invariance,
+replay/cancellation/checkpoint и integration с atomic campaign/guidance.
+Default EKF сохранён; cubature явно требует zero continuous process PSD.
+Independent Gauss–Hermite/RK4 проверка и 768 paired diagnostic attempts
+на новых seeds 128–191. Matched gain coverage 84,4% → 96,9%; blackout
+joint 62,5% → 87,5%. Это частичное улучшение, не calibration certificate:
+direction/R mismatch остаются с нулевым joint coverage, biased prior
+и Gaussian projection всё ещё проблемны. Следом — непрерывный stochastic
+Q, наблюдаемая direction-error model, разные геометрии/длительности,
+multi-actor guidance и быстрые forks. Physical safety/Pc и flight data
+validation остаются открытыми. Новых SFT/RL exports здесь нет.
+
+### Mission Workbench: общий путь миссии, 20 ноября 2026
+
+[Mission Workbench](MISSION_WORKBENCH.md) связывает существующие five-spacecraft
+EO/processing/native RF/custody кампании с единым Python/CLI/API запуском,
+live UI и replay-verified dataset bundles. Четыре варианта одной
+конструктивной геометрии: direct, detour, recovery, blocked; wait control
+сохраняет неуспех. UI показывает только текущие заявки, ресурсы и custody,
+реальные команды и итог; trainer record скачивается отдельно. Публичная
+эвристика не читает future configuration и не объявляется LLM.
+Workflow не добавляет свободное назначение исполнителей или произвольные
+новые миссии. Следом — общий редактируемый mission spec/capability contracts,
+свободное назначение камер и relays, reprioritization/cancellation в одном
+planner, persistent sessions, разные геометрии и реальный LLM benchmark.
+Физическая калибровка и uncertainty/safety validation остаются отдельными
+от native mission success требованиями.
+
+### Свободное назначение допустимых камер в Workbench, 20 ноября 2026
+
+[Mission allocation](MISSION_ALLOCATION.md): существующие unallocated-choice
+native задачи и bounded joint-action planner связаны с Workbench. Три камеры,
+два шлюза, шесть заявок в двух волнах, native owner и локальный raw-продукт,
+совместные commands с request/job/receiver exclusion. Public planning bridge
+фильтрует невыпущенные request/action IDs; подтверждённые назначения видны
+в UI/API и timeline. EO-профили остаются с заданными A/B; новые allocation,
+fault, restricted и blocked — условия одной синтетической геометрии, не
+промышленная независимая калибровка. Далее: пользовательские capability
+contracts, cancellation/reprioritization, recovery/reacquisition вместо
+перемещения pinned workspace, compact LLM observations и более быстрый
+verified export, разные геометрии и реальный LLM benchmark.
+
+### Открытые геоданные и provenance, 20 ноября 2026
+
+[Open geodata](OPEN_GEODATA.md): offline RFC7946 Polygon/MultiPolygon → native
+AreaOfInterest с holes, проверкой multipart topology, WGS84/антимеридианом,
+бюджетами, canonical input hash и source/ODbL/attribution notices. Тестируется
+прямое использование импортированной области existing coverage kernel.
+OSM допускает коммерческое использование при соблюдении ODbL; публичные
+тайлы не используются для bulk training generation. Фактические OSM
+экстракты не скачивались: тесты и smoke явно synthetic. Далее — semantic
+targets → пользовательские заявки/орбиты, AOI UI с атрибуцией и перенос
+лицензионной lineage через datasets. Import сам по себе не подтверждает
+права, не генерирует EO imagery и не делает реальную цель выполнимой.
+
+### Географические заявки и source-aware datasets, 20 ноября 2026
+
+[Geographic missions](GEOGRAPHIC_MISSIONS.md): локальный GeoJSON + source +
+пользовательские assets + ограниченный mission contract компилируются в
+native acquisition/processing/delivery. Орбиты и оборудование не перемещаются
+ради успеха; representative point внутри AOI не заменяет whole-area coverage.
+Public allocation teacher, compile replay, native episode replay и source
+notices в SFT/RL/sidecar связывают импорт с обучающими данными. Синтетические
+negative controls отделяют невозможное покрытие от sampling-budget ошибок.
+Далее: импорт case и geographic AOI в UI/API, публичные orbit/date datasets,
+tiling/mosaic/revisit, независимые geometry проверки и held-out LLM benchmark.
+
+### Geographic Workbench, 23 ноября 2026
+
+[UI/API](GEOGRAPHIC_WORKBENCH.md) принимают case или четыре geographic inputs,
+заново проверяют компиляцию, отображают native metre/LAEA AOI с holes,
+площадью, target, масштабом и атрибуцией. Будущие regions скрыты до release.
+Terminal training download выполняет native replay, сохраняет data_sources,
+неуспешные исходы не становятся SFT. Browser upload сохраняет JSON float
+tokens для исходных seals. Карта без tiles/imagery/terrain; цвет — статус,
+не покрытие. Далее: achieved footprint/coverage view с явной causality,
+публичные орбиты/даты и tiling/revisit, geometry tool для LLM и независимый
+benchmark; distributed/persistent service остаётся отдельным продуктовым блоком.
+
+### Публичное полученное покрытие, 23 ноября 2026
+
+[Coverage](PUBLIC_COVERAGE.md) связывает native area evidence с observations
+агента, UI acquired/delivered слоями, timeline/report и verified SFT/RL.
+Только materialized продукты и destination ACK; public local views без
+trainer truth, future ID/geometry leakage или повторного суммирования
+raw/processed/relayed lineage. История discarded/consumed не равна inventory.
+Coverage opt-in для legacy кампаний и включён для geographic workflows.
+Далее отдельные крупные блоки: mosaics/tiling и reacquisition непокрытого
+остатка; revisit и deadlines на разных публичных orbit/date геометриях;
+quality-aware usable coverage; bounded geometry tools/compact LLM contexts;
+независимые comparisons и реальные learned-policy benchmarks. Настоящая
+распределённая задержанная телеметрия остаётся отдельной моделью.
+
+### Geographic mosaics, 23 ноября 2026
+
+[Мозаики](GEOGRAPHIC_MOSAICS.md): bounded clipped LAEA grid → несколько
+native captures → общий multi-input processing DAG → shared final delivery.
+Исходный parent AOI и min_fraction сохраняются; hardware/orbits не двигаются.
+Одна камера обеспечивает locality raw inputs; общая память/workspace,
+дедлайн, pointing, RF и ACK проверяются native. Public coverage.groups и
+геометрический остаток доступны агенту, карте и verified SFT/RL.
+Контроль одной съёмки сохраняет неуспех, не получает credit за число tiles.
+Это не stitching изображений. Далее: adaptive gap targets с безопасным
+изменением DAG, revisit на длительных публичных orbit/date профилях,
+quality-aware остаток и отдельная модель распределённой raw fusion.
+
+### Bounded adaptive gap coverage, 23 ноября 2026
+
+[Adaptive controller](GEOGRAPHIC_ADAPTIVE.md): online request/job creation
+через native request_added на текущем runtime; исходные products, clock,
+resource ledgers и completed lineage сохраняются. Proposals используют
+current acquired/delivered remainder и объявленный candidate bank; parent
+95% требует destination ACK, независимо от patch acceptance. Native fork
+охватывает injection, execution, advance и projection до commit; replay
+восстанавливает динамический граф. Workbench/API, parent counters и verified
+SFT/RL подключены. Это отдельная постановка, не скрытая замена fixed mosaic
+criteria. Далее: безопасное создание новых target coordinates с полным
+checkpoint/rollback для dynamic geometry; quality-aware parent residual;
+длинные окна/revisit и реальные публичные геометрии; distributed raw fusion,
+compact observation/token budgets и сравнения learned planners.
+
+### Compact public agent transport, 23 ноября 2026
+
+[Компактный transport](COMPACT_AGENT_TRANSPORT.md) реализован для native
+campaign и adaptive coverage: opt-in byte caps, явно частичные summaries,
+revision/hash-bound read tool с отдельным бюджетом, нулевой native advance
+при чтении, полный public audit trace вне training messages. API отделяет
+model-facing ответы от полной операторской карты; provenance/retry/replay и
+SFT/RL export сохраняются. Парный synthetic geographic контроль дал −47,37%
+message bytes при одинаковых final checkpoint, метриках и timeline; teacher
+видел полный публичный view в обеих ветках. 25 новых тестов и реальный browser
+import/download/replay; wheel-проверка adaptive prefix, не full mission claim.
+Далее: tokenizer/context-aware budgets и learned detail selection; по физике
+quality-aware usable coverage, revisit и distributed fusion. Компактный
+transport сам по себе не является новым доказательством физической точности.
+
+### Usable coverage and quality-aware recovery, 23 ноября 2026
+
+[Пригодное покрытие](USABLE_COVERAGE.md): explicit optical/SAR quality в
+geographic spec проходит до native child requests, mosaic union и adaptive
+parent objective. Геометрия сохраняется отдельно от spatial quality-filtered
+acquired/delivered layers; destination ACK обязателен. Unknown/cloud не дают
+credit, evidence immutable, lineage/hash/time проверяются. Adaptive proposals
+используют пригодный остаток; rollback охватывает quality projection.
+Workbench показывает обе метрики и переключает геометрические/пригодные слои;
+compact transport, replay и SFT/RL используют те же публичные данные.
+Сериализация spec без quality сохраняет прежние v1 case seals/IDs.
+Далее: длительные revisit и bounded повтор целей во времени, стоимость
+пересъёмки, forecast uncertainty, независимая физическая валидация. Текущая
+модель остаётся sampled surrogate на объявленных masks/sensor assumptions.
+
+### Temporal monitoring windows, 24 ноября 2026
+
+[Revisit](TEMPORAL_REVISIT.md): opt-in публичное расписание 2–8 окон,
+bounded reuse целей, пауза после materialized acquisition и freshness cutoff
+на deadline окна. Native request/job/raw/final IDs новые; ресурсы, clock и
+исходные орбиты общие. Window ACK union считает только новые цепочки этого
+окна; settlement включён в atomic fork/witness/replay. Без pending commands
+и requests доступны native idle advances с clipping на публичных границах.
+Workbench/API, compact/full training и window report/timeline подключены.
+Deadline может быть до native ceiling 259200 с, но это не квалификация
+многосуточной миссии: текущие controls короткие плюс 300-секундный coast.
+Далее: настоящие multi-orbit passes и независимые access/pointing comparisons,
+стоимость/приоритет мониторинга, rolling freshness и distributed products.
+
+### Central adaptive fleet monitoring, 24 ноября 2026
+
+[Adaptive fleet](ADAPTIVE_FLEET.md): opt-in 2–4 объявленные камеры, явный
+request_actor, singleton native eligibility, резерв отдельно от admission.
+Совместные intents исполняются на одних часах; текущие ground bookings,
+активные downlinks и terminal cap ограничивают admission. Новые цепочки
+после отказа сохраняют старые продукты; общий parent union считает
+доставленные footprints разных владельцев без raw migration.
+Revisit/quality/compact transport, атомарный fault cursor и UI/API подключены.
+Будущий отказ не раскрывается ни контрактом, ни публичной длительностью wait.
+Квалификация: 231 тест (5 прежних медленных исключены), native studies с
+удержанными failures, browser, offline wheel и cold readback; точные outcomes
+и хеши находятся в acceptance receipt. Далее: multi-orbit independent access,
+product-aware ISL/ground planning, delayed distributed observations,
+benchmark приоритетов/стоимости. Central ideal-current dispatcher не закрывает
+эти блоки и не доказывает flight calibration или превосходство конкурентов.
+
+Перед расширением длительности тяжёлых fleet controls нужен отдельный профиль
+стоимости исполнения, export и replay на фиксированном оборудовании. Прогон
+кооперативной миссии с широкой геометрией занимает минуты; сокращение tool calls
+само по себе не квалифицирует latency или масштабирование физического ядра.
+Оптимизации fork/checkpoint/проекций должны подтверждаться теми же физическими
+метриками и независимым replay, без отключения проверок достоверности.
+
+
+### Sampled event waiting, 26 ноября 2026
+
+[Event wait](EVENT_WAIT.md): opt-in wait_for_event объединяет пустые решения
+агента; native физика продолжает выполняться не реже обычного control tick.
+Публичные goal boundaries, применённые private events, дискретные изменения
+текущего состояния, timeout и poll cap возвращают управление. Один atomic fork
+сохраняет rollback всех внутренних шагов. Фактическое время, stop reason и polls
+проходят через compact transport, Workbench report и native-replayed SFT/RL.
+Короткие парные thermal controls сравнивают полные metrics и управляющий schedule.
+Это не continuous event detector, физический fast-forward или квалификация
+многосуточной группировки. Следующие блоки: независимая multi-orbit qualification,
+product-aware ISL/ground planning, delayed distributed observations и LLM benchmark.
+
+
+### Shared public projection reads, 27 ноября 2026
+
+[Public read reuse](SHARED_PUBLIC_READS.md): один временный `_ProjectionReads`
+на adaptive `_view`, включая catalogue, coverage, fleet readiness, pointing,
+planning и thermal. Между native mutations и event polls контекст не сохраняется.
+Без изменений интегратора, физического sampling или полноты аудита. Парные
+uncached/shared controls проверяют полные transitions, metrics и native witness.
+Uncached — абляция, не точная предыдущая версия; первый профиль старой версии
+сохранён отдельно. Далее: профиль поздних стадий с большим quality evidence,
+раздельные benchmarks export/replay, распределения latency на фиксированном
+оборудовании и multi-orbit scaling. Этот подэтап не закрывает остальные типы
+сессий, distributed control или аппаратную квалификацию.
+
+
+### Quality evidence lineage projection, 27 ноября 2026
+
+[Quality lineage](QUALITY_LINEAGE_PROJECTION.md): общая проверка конфликтов и
+бюджета без ненужного создания owned copies, полные hash-проверки каждой копии и повторное использование geometry reads
+для совпадающих evidence и повторное использование идентичного product clipping
+внутри одного usable_summary. Per-product source/actor/time/AOI проверки остаются;
+публичный merge_evidence сохраняет owned output. Native clear/clearing records
+сравниваются с исходным алгоритмом; cloud/poor-gsd failures остаются в контролях.
+Далее: отдельно профилировать native snapshot/audit и sensor evidence, измерять
+end-to-end export/replay на насыщенных длительных миссиях. Полный replay не
+отключается, аппаратная точность и throughput группировки этим не квалифицируются.
+
+
+### Bundle preflight and postflight, 27 ноября 2026
+
+[Bundle integrity](BUNDLE_PREFLIGHT.md): verify_mission проверяет разрешённые
+имена и типы файлов, строгий UTF-8 JSON, digests и episode seal до native replay.
+Полностью resealed подделки по-прежнему проходят полный replay и сравнение
+derived results. Canonical JSON сравнение не смешивает bool/int/float; точные
+байты training rows проверяются как раньше. После replay повторно проверяются
+файлы и manifest по raw SHA-256, включая изменения форматирования. Writer v1
+не менялся. Далее: отдельно измерить память/throughput больших bundles,
+ограничить недоверенные загрузки на уровне worker и профилировать native
+snapshot/sensor costs; preflight не заменяет replay или изоляцию файловой системы.
+
+### Bundle resource admission, 2 декабря 2026
+
+[Лимиты чтения](BUNDLE_RESOURCE_LIMITS.md): строгий неизменяемый BundleReadLimits,
+отдельные байтовые бюджеты manifest/файла/набора, проверка всего inventory до
+крупных документов, ограниченное чтение с учётом фактических байтов и проверка
+вложенности до JSON decoder. Те же бюджеты действуют после native replay;
+второй проход освобождает документы по одному, RL/SFT не удерживаются в первом.
+API и CLI позволяют явно задать политику допуска без отключения replay.
+Это не RSS/CPU sandbox и не streaming parser. Следующие самостоятельные этапы:
+worker wall-time/cancellation, streaming/архивные лимиты, qualification крупных
+миссий и профиль snapshot/sensor costs; физические модели этим не расширены.
+
+### Isolated bundle verification, 4 декабря 2026
+
+[Worker](BUNDLE_VERIFICATION_WORKER.md): полный verify_mission в свежем interpreter,
+монотонный wall-time deadline, threading.Event cancellation, ограниченный ответ
+с nonce, cleanup/reap при завершении и ошибках. POSIX worker владеет отдельной
+группой процессов; Windows ограничен direct child. CLI opt-in --timeout-sec
+сохраняет синхронный путь по умолчанию. Native replay и read limits не обходятся.
+Далее: admission/concurrency и progress, независимая квалификация длительных
+миссий, RSS/CPU supervision и профиль snapshot/sensor costs. Этот этап не
+добавляет физические модели, sandbox или distributed scheduler.
+
+### Phased fleet and stage profiling, 4 декабря 2026
+
+[Phased fleet](PHASED_FLEET_PROFILING.md): готовность preloaded metadata products
+в нескольких эпохах, отдельные deadlines и один непрерывный runtime без reset
+ресурсов. Опциональный cProfile по меткам execution/fork/checkpoint/replay/export
+сохраняет native gates, bounded top output и отключается при ошибке. Проверяются
+direct/fresh-process continuation и instrumented physical/trace parity.
+Это fixed-ephemeris synthetic workload, не новые EO acquisitions или подтверждение
+всех сочетаний fleet/horizon. Следующие самостоятельные блоки: независимые
+multi-orbit service sweeps, насыщенные EO/CPU/ISL, delayed distributed control,
+RSS supervision и независимая аппаратная квалификация. Общий план не завершён.
+
+### Owned snapshot copies, 4 декабря 2026
+
+[Snapshot ownership](SNAPSHOT_OWNED_COPY.md): существующий owned_copy применён
+к fork control-plane graph с общим definition memo и capture точного
+ReferenceDownlinkMission. Subclasses остаются на standard deepcopy; dynamic
+capture и интегратор не менялись. Проверяются alias/cycle/array ownership,
+rollback и old-algorithm versus current physical/trace/replay parity.
+Нет immutable sharing, cross-call cache или новых флагов обхода проверки.
+Далее: повторяемые latency distributions, dynamic/coupled snapshots, насыщенные
+EO/CPU/ISL и независимая физическая квалификация; общий промышленный план открыт.
+
+### C01-A optical tasking benchmark, 4 декабря 2026
+
+[C01-A](TASKING_BENCHMARK_C01.md): frozen plain geographic optical cases,
+общие public observations для policy callbacks, полный native save/readback replay,
+per-order usable delivery и реальные native latency timestamps. Callback errors,
+непоступившие заявки, rejected actions и native/tool budget outcomes не исчезают
+из знаменателя. Первый synthetic профиль охватывает clear/cloud/poor-GSD/
+station-outage/competition. C01-B (client/fixed baseline, multi-camera, dynamic
+orders/replanning) и C02 (договорные tariffs и экономический ledger) открыты.
+
+### C01-B1 fixed schedule and continuation, 4 декабря 2026
+
+[C01-B1](TASKING_SCHEDULE_C01_B1.md): фиксированный внешний план, explicit
+двухкамерная synthetic сцена, cold resume_episode через полный prefix replay,
+сохранение IDs/messages/budgets и exact direct/continued records при работающей
+CPU. Callback-state continuation и restart отдельного процесса не заявляются.
+Открытый C01-B2 требует общей интеграции новых/отменяемых заявок в geographic
+compiler, lineage, goals и business denominator; отдельные demand helpers не
+объявляются автоматически частью C01. C02 и C04 остаются открытыми.
+
+### C02-A contract scenarios, 7 декабря 2026
+
+[C02-A](TASKING_ECONOMICS_C02_A.md): replay-bound evaluator ledger для delivery
+fees, deadline service credits и optional surrogate energy charge. Полные order
+denominators, pending deadlines, неизвестные цены и all-actor consumption
+обрабатываются отдельно. 51 local test, четыре synthetic schedule controls,
+exact direct/continued ledger parity и отдельный installed-wheel positive replay.
+Это часть C02: ground/CPU billing, dynamic geographic orders, client baseline,
+реальные тарифы/телеметрия и коммерческая валидация остаются открытыми.

@@ -53,50 +53,7 @@ def fleet_workload(value):
     horizon = cfg.horizon_sec or cfg.decision_sec * (
         math.ceil(cfg.products / cfg.actors) + 1
     )
-    context = FrameContext(EOPSeries.packaged())
-    epoch = Epoch.utc("2026-07-18T12:00:00Z")
-    radius = 7_000_000.0
-    names = [f"sat-{i:03}" for i in range(cfg.actors)]
-    ephemerides, stations = {}, []
-    for plane in range(cfg.planes):
-        raan = 2 * math.pi * plane / cfg.planes
-        inclination = math.radians(50 + plane * 0.5)
-        x = np.array([math.cos(raan), math.sin(raan), 0.0])
-        y = np.array(
-            [
-                -math.sin(raan) * math.cos(inclination),
-                math.cos(raan) * math.cos(inclination),
-                math.sin(inclination),
-            ]
-        )
-        lat, lon, _ = ecef_to_geodetic(context.matrix(epoch) @ (radius * x))
-        members = list(range(plane, cfg.actors, cfg.planes))
-        stations.append(
-            {
-                "name": f"Ground-{plane}",
-                "lat_deg": float(lat),
-                "lon_deg": float(lon),
-                "terminals": len(members),
-            }
-        )
-        for slot, i in enumerate(members):
-            # Distinct phase and altitude, including within one plane.
-            phase = 0.003 * (slot - (len(members) - 1) / 2)
-            r = radius + 100 * i
-            initial = ReferenceState(
-                epoch,
-                r * (math.cos(phase) * x + math.sin(phase) * y),
-                math.sqrt(MU_EARTH / r) * (-math.sin(phase) * x + math.cos(phase) * y),
-            )
-            trajectory = propagate(
-                initial,
-                horizon,
-                context,
-                model=ForceModel(j2=True),
-                sample_sec=min(4.0, horizon),
-                max_step_sec=min(4.0, horizon),
-            )
-            ephemerides[names[i]] = {**trajectory, "sha256": digest(trajectory)}
+    names, ephemerides, stations = fleet_geometry(cfg, horizon, sample_sec=4.0)
     products = [
         {
             "id": f"product-{i:04}",
@@ -177,3 +134,51 @@ def fleet_workload(value):
         "timeout_sec": 600,
         "min_completion_fraction": 1.0 if cfg.mode == "nominal" else 0.0,
     }
+
+
+def fleet_geometry(cfg, horizon, *, sample_sec):
+    context = FrameContext(EOPSeries.packaged())
+    epoch = Epoch.utc("2026-07-18T12:00:00Z")
+    radius = 7_000_000.0
+    names = [f"sat-{i:03}" for i in range(cfg.actors)]
+    ephemerides, stations = {}, []
+    for plane in range(cfg.planes):
+        raan = 2 * math.pi * plane / cfg.planes
+        inclination = math.radians(50 + plane * 0.5)
+        x = np.array([math.cos(raan), math.sin(raan), 0.0])
+        y = np.array(
+            [
+                -math.sin(raan) * math.cos(inclination),
+                math.cos(raan) * math.cos(inclination),
+                math.sin(inclination),
+            ]
+        )
+        lat, lon, _ = ecef_to_geodetic(context.matrix(epoch) @ (radius * x))
+        members = list(range(plane, cfg.actors, cfg.planes))
+        stations.append(
+            {
+                "name": f"Ground-{plane}",
+                "lat_deg": float(lat),
+                "lon_deg": float(lon),
+                "terminals": len(members),
+            }
+        )
+        for slot, i in enumerate(members):
+            # Distinct phase and altitude, including within one plane.
+            phase = 0.003 * (slot - (len(members) - 1) / 2)
+            r = radius + 100 * i
+            initial = ReferenceState(
+                epoch,
+                r * (math.cos(phase) * x + math.sin(phase) * y),
+                math.sqrt(MU_EARTH / r) * (-math.sin(phase) * x + math.cos(phase) * y),
+            )
+            trajectory = propagate(
+                initial,
+                horizon,
+                context,
+                model=ForceModel(j2=True),
+                sample_sec=min(sample_sec, horizon),
+                max_step_sec=min(sample_sec, horizon),
+            )
+            ephemerides[names[i]] = {**trajectory, "sha256": digest(trajectory)}
+    return names, ephemerides, stations

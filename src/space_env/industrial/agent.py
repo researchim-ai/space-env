@@ -25,6 +25,7 @@ class IndustrialEpisode:
         policy_origin="unspecified",
         max_calls=256,
         task_text=None,
+        transport=None,
     ):
         if (
             split not in {"train", "development", "test"}
@@ -53,6 +54,19 @@ class IndustrialEpisode:
             )
         if session.revision != 0:
             raise ValueError("start from a fresh session")
+        from space_env.industrial.compact import CompactTransport
+
+        self._transport = (
+            None if transport is None else CompactTransport.model_validate(transport)
+        )
+        if self._transport is not None and session.kind not in {
+            "native_campaign",
+            "adaptive_coverage",
+        }:
+            raise ValueError(
+                "compact transport supports native campaign/adaptive coverage only"
+            )
+        self._read_calls, self._read_content_bytes = 0, 0
         self._initial = session.checkpoint()
         self._session = restore(self._initial)
         self.split, self.policy_origin, self.max_calls = split, policy_origin, max_calls
@@ -61,6 +75,11 @@ class IndustrialEpisode:
         self._budget_penalty = getattr(self._session, "episode_budget_penalty", 0.0)
         self._ids = set()
         self._decision_keys = set()
+        self._public_trace = [] if self._transport is not None else None
+        if self._public_trace is not None:
+            self._public_trace.append(
+                {"event_index": None, "observation": self._session.observe()}
+            )
         self._messages = [
             {
                 "role": "system",
@@ -72,6 +91,11 @@ class IndustrialEpisode:
                     {
                         "observation": self.observe(),
                         "tool": self.tool_schema(),
+                        **(
+                            {"read_tool": self.read_tool_schema()}
+                            if self._transport is not None
+                            else {}
+                        ),
                         **({"task_text": task_text} if task_text is not None else {}),
                         **(
                             {
@@ -89,9 +113,39 @@ class IndustrialEpisode:
         ]
 
     def observe(self):
-        return self._session.observe()
+        value = self._session.observe()
+        return self._project(value) if self._transport is not None else value
+
+    def _read_budget(self):
+        return {
+            "calls_remaining": max(
+                0, self._transport.max_read_calls - self._read_calls
+            ),
+            "content_bytes_remaining": max(
+                0, self._transport.max_read_content_bytes - self._read_content_bytes
+            ),
+        }
+
+    def _project(self, value):
+        from space_env.industrial.compact import project_public
+
+        out, _ = project_public(value, self._transport)
+        out["read_budget"] = self._read_budget()
+        return out
+
+    def read_tool_schema(self):
+        if self._transport is None:
+            return None
+        from space_env.industrial.compact import READ_TOOL, PublicRead
+
+        return {
+            "name": READ_TOOL,
+            "description": "Read a current public reference in bounded canonical-JSON fragments. No flight time/revision advance. Reads spend episode call and read budgets. Offsets count Unicode codepoints.",
+            "parameters": PublicRead.model_json_schema(),
+        }
 
     def tool_schema(self):
+        from space_env.industrial.adaptive_coverage import AdaptiveAction
         from space_env.industrial.campaign import CampaignAction
         from space_env.industrial.native_service import NativeServiceAction
         from space_env.industrial.operations import OperationsAction
@@ -100,7 +154,9 @@ class IndustrialEpisode:
         from space_env.industrial.service import ServiceAction
 
         action = {
+            "adaptive_coverage": AdaptiveAction,
             "native_campaign": CampaignAction,
+            "joint_campaign": CampaignAction,
             "operations": OperationsAction,
             "proximity": ProximityAction,
             "service": ServiceAction,
@@ -130,6 +186,13 @@ class IndustrialEpisode:
         return self._session._done or len(self._events) >= self.max_calls
 
     def call(self, call_id, arguments, *, name=TOOL):
+        from space_env.industrial.compact import (
+            READ_TOOL,
+            project_response,
+            read_public,
+            size,
+        )
+
         if self.done:
             raise ValueError("episode finished or call budget exhausted")
         if (
@@ -137,36 +200,71 @@ class IndustrialEpisode:
             or not 1 <= len(call_id) <= 128
             or call_id in self._ids
             or not isinstance(arguments, str)
-            or len(arguments.encode()) > 131072
+            or len(arguments.encode())
+            > (
+                self._transport.argument_bytes
+                if self._transport is not None
+                else 131072
+            )
             or not isinstance(name, str)
             or len(name) > 128
         ):
             raise ValueError("invalid or duplicate tool call envelope")
         self._ids.add(call_id)
+        is_read = name == READ_TOOL and self._transport is not None
+        if is_read:
+            self._read_calls += 1
+        full_view = None
+        full_feedback = None
         try:
-            if name != TOOL:
+            if is_read:
+                if self._read_calls > self._transport.max_read_calls:
+                    raise ValueError("read call budget exhausted")
+                response = read_public(
+                    self._session.observe(),
+                    self._transport,
+                    _json(arguments),
+                    **self._read_budget(),
+                )
+                self._read_content_bytes += len(response["content"].encode())
+            elif name != TOOL:
                 raise ValueError("unknown tool")
-            payload = _json(arguments)
-            if not isinstance(payload, dict) or set(payload) != {
-                "action",
-                "expected_revision",
-                "idempotency_key",
-            }:
-                raise ValueError("invalid tool payload")
-            key = payload["idempotency_key"]
-            if not isinstance(key, str) or key in self._decision_keys:
-                raise ValueError("a model call must use a fresh decision key")
-            response = self._session.step(**payload)
-            self._decision_keys.add(key)
+            else:
+                payload = _json(arguments)
+                if not isinstance(payload, dict) or set(payload) != {
+                    "action",
+                    "expected_revision",
+                    "idempotency_key",
+                }:
+                    raise ValueError("invalid tool payload")
+                key = payload["idempotency_key"]
+                if not isinstance(key, str) or key in self._decision_keys:
+                    raise ValueError("a model call must use a fresh decision key")
+                response = self._session.step(**payload)
+                self._decision_keys.add(key)
+                if self._transport is not None:
+                    full_view = copy.deepcopy(response["observation"])
+                    full_feedback = copy.deepcopy(
+                        {k: v for k, v in response.items() if k != "observation"}
+                    )
+                    response = project_response(response, self._project(full_view))
         except (ValueError, TypeError, KeyError):
             # Do not return backend exception strings, which may mention hidden
             # configuration. Invalid calls spend the model budget, not flight time.
             response = {
-                "error": "invalid_decision",
+                "error": "invalid_public_read" if is_read else "invalid_decision",
                 "revision": self._session.revision,
                 "reward": -0.1,
                 "elapsed_sec": 0.0,
             }
+        if self._transport is not None and full_view is not None:
+            self._public_trace.append(
+                {
+                    "event_index": len(self._events),
+                    "observation": full_view,
+                    "transition": full_feedback,
+                }
+            )
         if (
             self._budget_penalty
             and len(self._events) + 1 >= self.max_calls
@@ -177,6 +275,11 @@ class IndustrialEpisode:
                 "code": "incomplete_declared_task",
                 "amount": -self._budget_penalty,
             }
+        if (
+            self._transport is not None
+            and size(response) > self._transport.response_bytes
+        ):
+            raise RuntimeError("compact response exceeded configured bound")
         self._events.append(
             {
                 "call_id": call_id,
@@ -224,12 +327,19 @@ class IndustrialEpisode:
             "inference_attested": False,
             "training_attested": False,
         }
+        if self._transport is not None:
+            body["transport"] = self._transport.model_dump(mode="json")
+            body["public_trace"] = copy.deepcopy(self._public_trace)
+            body["read_usage"] = {
+                "calls": self._read_calls,
+                "content_bytes": self._read_content_bytes,
+            }
         if self.task_text is not None:
             body["task_text"] = self.task_text
         return {**body, "sha256": digest(body)}
 
 
-def verify_episode(record):
+def _replay_episode(record):
     if (
         not isinstance(record, dict)
         or record.get("schema") != "space-env.industrial-episode/1"
@@ -244,6 +354,7 @@ def verify_episode(record):
         policy_origin=record["policy_origin"],
         max_calls=record["max_calls"],
         task_text=record.get("task_text"),
+        transport=record.get("transport"),
     )
     if (
         not isinstance(record["events"], list)
@@ -256,10 +367,24 @@ def verify_episode(record):
             raise ValueError("tool response replay mismatch")
     if canonical_json(episode.record()) != canonical_json(record):
         raise ValueError("episode replay mismatch")
+    return episode
+
+
+def resume_episode(record):
+    """Owned, source-bound cold replay of a prefix, retaining IDs and budgets.
+
+    Resumes environment/tool history, not arbitrary external policy state.
+    Terminal/budget-exhausted records stay done; no reset or budget extension.
+    """
+    return _replay_episode(copy.deepcopy(record))
+
+
+def verify_episode(record):
+    episode = _replay_episode(record)
     return {
         "valid": True,
         "calls": len(record["events"]),
-        "kind": session.kind,
+        "kind": episode._session.kind,
         "success": record["metrics"]["success"],
         **(
             {"task_accepted": record["metrics"]["task_acceptance"]["accepted"]}
@@ -286,8 +411,8 @@ def training_success(record, *, objective="native"):
     )
 
 
-def export_training(record, output, *, format="rl", objective="native"):
-    verify_episode(record)
+def _training_row(record, *, format="rl", objective="native"):
+    """Serialize an already verified snapshot; public exports verify first."""
     if format not in {"sft", "rl"} or record["split"] != "train":
         raise ValueError("training export requires train split and sft/rl format")
     selected_success = training_success(record, objective=objective)
@@ -305,9 +430,6 @@ def export_training(record, output, *, format="rl", objective="native"):
         raise ValueError(
             "SFT needs successful error-free attempts; policy provenance must be explicit"
         )
-    path = Path(output)
-    if path.exists():
-        raise ValueError("choose a new training output")
     # Only causal messages and scalar rewards cross into training rows.
     rewards = [e["response"]["reward"] for e in record["events"]]
     row = {
@@ -323,6 +445,8 @@ def export_training(record, output, *, format="rl", objective="native"):
         "call_budget_exhausted": record["call_budget_exhausted"],
         "success": record["metrics"]["success"],
     }
+    if "transport" in record:
+        row["transport"] = copy.deepcopy(record["transport"])
     if objective == "declared":
         row.update(
             schema="space-env.industrial-objective-training/1",
@@ -332,6 +456,42 @@ def export_training(record, output, *, format="rl", objective="native"):
             task_objective=record["initial"]["configuration"]["acceptance"],
             task_status=record["metrics"]["task_acceptance"],
         )
+    from space_env.integrations.geodata import mission_data_sources
+
+    notices = mission_data_sources(record["initial"]["configuration"])
+    if notices is not None:
+        row["data_sources"] = notices
+    return row
+
+
+def prepare_training(record, *, objective="native"):
+    """One full native replay for RL and eligible SFT from an owned snapshot.
+
+    No caller-supplied verification token and no source-only cache: each call
+    replays the complete episode before constructing either row.
+    """
+    snapshot = copy.deepcopy(record)
+    verified = verify_episode(snapshot)
+    rows = {"rl": _training_row(snapshot, format="rl", objective=objective)}
+    if (
+        training_success(snapshot, objective=objective)
+        and not snapshot["call_budget_exhausted"]
+        and all(
+            "error" not in e["response"]
+            and e["response"].get("feedback", {}).get("accepted") is not False
+            for e in snapshot["events"]
+        )
+    ):
+        rows["sft"] = _training_row(snapshot, format="sft", objective=objective)
+    return {"record": snapshot, "verified": verified, "rows": rows}
+
+
+def export_training(record, output, *, format="rl", objective="native"):
+    verify_episode(record)
+    row = _training_row(record, format=format, objective=objective)
+    path = Path(output)
+    if path.exists():
+        raise ValueError("choose a new training output")
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(path, canonical_json(row) + "\n")
     return {"path": str(path), "rows": 1, "format": format}

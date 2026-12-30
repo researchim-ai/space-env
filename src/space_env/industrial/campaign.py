@@ -17,6 +17,7 @@ from space_env.industrial.routes import relay_route_observation
 from space_env.industrial.session import DecisionSession
 from space_env.runtime.schema import FiniteScalar, StrictModel
 from space_env.tasks.campaign import CampaignSession, CampaignSpec
+from space_env.tasks.orbit_constraints import commanded_burn_accounting
 from space_env.tasks.schema import TaskSpec
 
 
@@ -28,6 +29,8 @@ class CampaignConfiguration(StrictModel):
     route_telemetry: RouteTelemetrySpec | None = None
     publish_route_topology: bool = Field(default=False, strict=True)
     publish_detour_graph: bool = Field(default=False, strict=True)
+    publish_allocation: bool = Field(default=False, strict=True)
+    publish_coverage: bool = Field(default=False, strict=True)
 
     @model_validator(mode="after")
     def control_contract(self):
@@ -59,7 +62,7 @@ class AgentCampaignSession(DecisionSession):
             k: v
             for k, v in configuration.items()
             if k
-            not in {"route_telemetry", "publish_route_topology", "publish_detour_graph"}
+            not in {"route_telemetry", "publish_route_topology", "publish_detour_graph", "publish_allocation", "publish_coverage"}
         }
         self._native = CampaignSession(**native_configuration)
         self._start(configuration)
@@ -121,6 +124,10 @@ class AgentCampaignSession(DecisionSession):
                     "durations_sec": list(self.spec.task.durations_sec),
                 },
             }
+            if self.spec.campaign.orbit_constraints is not None:
+                result["guidance_budget"] = commanded_burn_accounting(
+                    self._native._session._runtime, self.spec.campaign.orbit_constraints.actor
+                )
             if self._route_telemetry is not None:
                 routes, metadata = self._route_telemetry.observation(
                     view["time_sec"], {r["id"] for r in view["catalogue"]}
@@ -157,6 +164,14 @@ class AgentCampaignSession(DecisionSession):
                         for c in a.get("commands", [])
                         if c["kind"] in {"relay", "downlink"}
                     ]
+            if self.spec.publish_allocation:
+                from space_env.industrial.allocation import allocation_observation
+
+                result.update(allocation_observation(self._native._session, result))
+            if self.spec.publish_coverage:
+                from space_env.industrial.coverage import coverage_observation
+
+                result["coverage"] = coverage_observation(self._native._session._runtime, result)
             return result
 
     def _apply(self, action):
@@ -178,8 +193,10 @@ class AgentCampaignSession(DecisionSession):
         self._done = status["terminal"]
         self._capture_routes()
         completion = len(status["completed_phases"]) - len(before["completed_phases"])
+        constraints = self._native.constraint_status()
+        constraint_penalty = 0. if constraints is None else constraints["penalty"]
         return {
-            "reward": float(transition["reward"] + completion - int(status["failed"])),
+            "reward": float(transition["reward"] + completion - int(status["failed"]) - constraint_penalty),
             "elapsed_sec": transition["elapsed_sec"],
             "feedback": copy.deepcopy(transition["feedback"]),
         }
@@ -226,6 +243,9 @@ class AgentCampaignSession(DecisionSession):
             )
             if network is not None:
                 result["network_accounting"] = network
+            constraints = self._native.constraint_status()
+            if constraints is not None:
+                result["orbit_constraints"] = constraints
             return result
 
     def _witness(self):

@@ -7,7 +7,7 @@ import math
 from dataclasses import asdict
 from typing import Literal
 
-from pydantic import Field, model_validator, model_serializer
+from pydantic import Field, model_serializer, model_validator
 
 from space_env.reference.acquisition import (
     AcquisitionSensor,
@@ -16,6 +16,7 @@ from space_env.reference.acquisition import (
 )
 from space_env.reference.actuation import ActuationSettings
 from space_env.reference.covariance import NavigationSettings
+from space_env.reference.execution import FiniteBurnError
 from space_env.reference.frames import FrameContext
 from space_env.reference.lifecycle import (
     GeometryFeatureTransformer,
@@ -31,7 +32,7 @@ from space_env.reference.spacecraft_bus import (
     SpacecraftBus,
     SpacecraftBusModel,
 )
-from space_env.reference.thrust import FiniteThrust
+from space_env.reference.thrust import command_thrust
 from space_env.reference.time import EOPSeries, Epoch
 from space_env.reference.unloading import UnloadingSettings
 from space_env.runtime.adapters import ReferenceBackend
@@ -67,6 +68,14 @@ class PropulsionSettings(StrictModel):
     isp_s: float = Field(gt=0, strict=True)
     max_thrust_n: float = Field(gt=0, strict=True)
     max_impulse_m_s: float = Field(default=100.0, gt=0, strict=True)
+    finite_burn_error: "FiniteBurnError | None" = None
+
+    @model_serializer(mode="wrap")
+    def omit_absent_execution_error(self, handler):
+        result = handler(self)
+        if self.finite_burn_error is None:
+            result.pop("finite_burn_error", None)
+        return result
 
 
 class InitialOrbit(StrictModel):
@@ -391,12 +400,9 @@ class DynamicReferenceBackend(ReferenceBackend):
         else:
             if c.burn.thrust_n > settings.max_thrust_n:
                 raise ValueError("burn exceeds configured thrust limit")
-            thrust = FiniteThrust(
-                c.burn.thrust_n,
-                settings.isp_s,
-                settings.dry_mass_kg,
-                c.burn.direction_gcrs,
-            )
+            thrust = command_thrust(c.burn, settings, provider.state(self.now()))
+            if thrust.thrust_n > settings.max_thrust_n:
+                raise ValueError("actual biased burn exceeds configured thrust limit")
             if c.duration_sec > thrust.fuel_seconds(mass) + 1e-9:
                 raise ValueError("insufficient propellant for finite burn")
 
@@ -441,12 +447,7 @@ class DynamicReferenceBackend(ReferenceBackend):
             provider.burn(
                 self.now(),
                 c.duration_sec,
-                FiniteThrust(
-                    c.burn.thrust_n,
-                    settings.isp_s,
-                    settings.dry_mass_kg,
-                    c.burn.direction_gcrs,
-                ),
+                command_thrust(c.burn, settings, provider.state(self.now())),
             )
             self.burn_commands[c.command_id] = (c.actor_id, self.now() + c.duration_sec)
         else:

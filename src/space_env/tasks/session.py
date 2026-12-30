@@ -14,7 +14,7 @@ from space_env.runtime import AccessPolicy, MissionRuntime, RuntimeContractError
 from space_env.simulation.snapshot import atomic_write, canonical_json, digest
 from space_env.tasks.events import apply_environment, validate_environment
 from space_env.tasks.goals import (
-    OrbitGoal,
+    TIMED_ORBIT_GOALS,
     RelativeOrbitGoal,
     evaluate_goal,
     validate_goal,
@@ -306,6 +306,22 @@ class TaskSession:
             self._assert_runtime()
             return model_profile(self._runtime, navigation=self._navigation)
 
+    def navigation_history(self, actor):
+        """Delivered raw sensor history for an explicit central estimator bridge."""
+        with self._lock:
+            self._assert_runtime()
+            if self._navigation is None:
+                raise ValueError("navigation sensors are not enabled")
+            return self._navigation.measurement_history(actor)
+
+    def navigation_controls(self, actor):
+        """Known nominal impulse/burn history, not executed propulsion telemetry."""
+        with self._lock:
+            self._assert_runtime()
+            if self._navigation is None:
+                raise ValueError("navigation sensors are not enabled")
+            return self._navigation.control_history(actor)
+
     def goal_status(self, role="@central"):
         with self._lock:
             self._assert_runtime()
@@ -426,7 +442,7 @@ class TaskSession:
                 dt = min(dt, self._task.goal.deadline_sec - start)
                 for condition in self._task.goal.conditions:
                     if (
-                        isinstance(condition, (OrbitGoal, RelativeOrbitGoal))
+                        isinstance(condition, TIMED_ORBIT_GOALS)
                         and condition.at_sec - start > 1e-9
                         and condition.id not in self._goal_achievements
                     ):

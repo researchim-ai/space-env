@@ -123,12 +123,19 @@ class MissionRuntime:
         """
         self._require_truth()
         result = object.__new__(type(self))
-        values = copy.deepcopy(
+        # ScenarioSpec's Pydantic deepcopy reaches the large JSON definition
+        # through a model fallback. Seed its owned container copy in the same
+        # memo, so references shared with the rest of the graph stay shared
+        # only within this fork, never with the parent.
+        memo = {}
+        owned_copy(self._spec.definition, memo)
+        values = owned_copy(
             {
                 k: v
                 for k, v in self.__dict__.items()
                 if k not in {"_lock", "_backend", "_operations", "_cache"}
-            }
+            },
+            memo,
         )
         result.__dict__.update(values)
         # Committed evidence is append-only. Public readers return copies.

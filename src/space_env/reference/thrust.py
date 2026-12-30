@@ -53,6 +53,50 @@ class FiniteThrust:
         }
 
 
+@dataclass(frozen=True)
+class RtnThrust(FiniteThrust):
+    """Ideal instantaneous RTN tracking; no actuator or attitude dynamics."""
+
+    direction_rtn: tuple[float, float, float]
+
+    def __post_init__(self):
+        super().__post_init__()
+        direction = _vector(self.direction_rtn, 3)
+        if not math.isclose(float(np.linalg.norm(direction)), 1.0, abs_tol=1e-12, rel_tol=0):
+            raise ValueError("RTN thrust direction must be unit")
+        object.__setattr__(self, "direction_rtn", tuple(float(v) for v in direction))
+
+    def direction_from_state(self, state_si):
+        from space_env.core.relative import rtn_basis
+
+        return rtn_basis(state_si[:3], state_si[3:]) @ np.asarray(self.direction_rtn)
+
+    def direction_jacobian(self, state_si):
+        from space_env.reference.rtn_linearization import rtn_direction_jacobian
+
+        return rtn_direction_jacobian(state_si, self.direction_rtn)
+
+    def direction_at(self, elapsed_sec):
+        raise ValueError("RTN thrust direction requires instantaneous orbital state")
+
+    def manifest(self):
+        return {**super().manifest(), "frame": "RTN", "direction_model": "space-env.instantaneous-rtn-thrust/1",
+                "attitude": "perfect instantaneous RTN pointing; no ADCS or slew cost"}
+
+
+def command_thrust(burn, settings, state_si):
+    from space_env.reference.execution import apply_execution_error
+
+    if burn.frame == "GCRS":
+        nominal = FiniteThrust(burn.thrust_n, settings.isp_s, settings.dry_mass_kg, burn.direction_gcrs)
+        return apply_execution_error(nominal, settings.finite_burn_error, state_si)
+    from space_env.core.relative import rtn_basis
+
+    initial = rtn_basis(state_si[:3], state_si[3:]) @ np.asarray(burn.direction_rtn)
+    nominal = RtnThrust(burn.thrust_n, settings.isp_s, settings.dry_mass_kg, tuple(initial), burn.direction_rtn)
+    return apply_execution_error(nominal, settings.finite_burn_error, state_si)
+
+
 def _rotate(q, vector):
     q, vector = np.asarray(q), np.asarray(vector)
     return vector + 2 * np.cross(q[1:], np.cross(q[1:], vector) + q[0] * vector)

@@ -74,11 +74,26 @@ def _recipes():
     from space_env.navigation.finite_suite import compile_suite as finite
     from space_env.navigation.task_suite import compile_suite as sensors
     from space_env.tasks.modeling_suite import compile_suite as physical
+    from space_env.tasks.orbital_missions import orbital_recipe
+    from space_env.tasks.rtn_missions import AXES, rtn_recipe
 
     groups = {
         "physical": physical()["cases"],
         "navigation": sensors(),
         "finite": finite(),
+        "rtn": [rtn_recipe({"mission": m}) for m in AXES],
+        "orbital": [
+            orbital_recipe({"mission": m})
+            for m in (
+                "orbit_raise",
+                "orbit_lower",
+                "circularize",
+                "plane_change",
+                "apsis_raise",
+                "apsis_lower",
+                "disposal",
+            )
+        ],
     }
     result = {}
     for group, cases in groups.items():
@@ -118,7 +133,12 @@ def run_mission(mission_id, *, policy="wait"):
         if policy == "reference"
         else "scripted_public",
     )
-    chooser = public_policy("wait", session._task.decision_sec)
+    chooser = public_policy(
+        "wait",
+        session._task.max_decision_sec
+        if mission_id.startswith(("orbital/", "rtn/"))
+        else session._task.decision_sec,
+    )
     if policy == "reference":
         chooser = reference_policy(
             case.get("reference_steps", case.get("steps", [])),

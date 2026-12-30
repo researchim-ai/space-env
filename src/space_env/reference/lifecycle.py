@@ -72,6 +72,7 @@ class CustomerRequest(StrictModel):
     raw_ttl_sec: float | None = Field(default=None, gt=0, strict=True)
     delivery_product_id: str = Field(min_length=1, max_length=128)
     destination_id: str = Field(min_length=1)
+    backup_stations: tuple[str, ...] = Field(default=(), max_length=32)
     max_attempts: int = Field(default=1, ge=1, le=100, strict=True)
     coverage: AreaRequirement | None = None
     quality: QualityRequirement | None = None
@@ -300,7 +301,11 @@ def graph(requests, jobs):
     if visited != len(jobs):
         raise ValueError("lifecycle job graph cycle")
     destinations = {}
+    backups = {}
     for request in requests.values():
+        for pid in (request.delivery_product_id, *(request.observations.support_product_ids if request.observations else ())):
+            if backups.setdefault(pid, request.backup_stations) != request.backup_stations:
+                raise ValueError("shared products require identical backup stations")
         if (
             request.delivery_product_id not in origins
             or request.id not in origins[request.delivery_product_id]
@@ -416,7 +421,10 @@ class ProductLifecycle:
             or r.target_id not in backend.acquisition_targets
         ):
             raise ValueError("unknown request target or deadline outside mission")
-        if r.destination_id not in backend.mission.stations:
+        if (r.destination_id not in backend.mission.stations
+                or set(r.backup_stations) - backend.mission.stations.keys()
+                or r.destination_id in r.backup_stations
+                or len(r.backup_stations) != len(set(r.backup_stations))):
             raise ValueError("unknown delivery destination")
         if any(
             a not in backend.config.acquisition_sensors or a not in self.spec.payloads
@@ -639,6 +647,8 @@ class ProductLifecycle:
                             self.requests[r].priority for r in row["request_ids"]
                         ),
                         "destination": self.destinations.get(row["id"], ""),
+                        "backup_stations": list(next((r.backup_stations for r in self.requests.values()
+                            if row["id"] in self.delivery_ids(r)), ())) if row["id"] in self.destinations else [],
                     },
                 }
             )
@@ -722,7 +732,7 @@ class ProductLifecycle:
             artifact = self.artifacts.get(pid)
             if artifact is None or pid in backend.mission.cancelled or backend.mission.remaining[pid] != 0:
                 return None
-            receipts = [row for row in backend.mission.receipts if row["product_id"] == pid and row["station"] == request.destination_id]
+            receipts = [row for row in backend.mission.receipts if row["product_id"] == pid and row["station"] in (request.destination_id, *request.backup_stations)]
             if not math.isclose(math.fsum(row["bits"] for row in receipts), artifact["size_bits"],
                                 rel_tol=0, abs_tol=4 * math.ulp(float(artifact["size_bits"]))):
                 return None
@@ -1021,8 +1031,7 @@ class ProductLifecycle:
                             and not mission.retained_for(p.id)
                             and p.ready_sec <= now
                             and (
-                                not p.destination
-                                or p.destination == c["destination_id"]
+                                p.accepts(c["destination_id"])
                             )
                         ]
                         if not ready:
@@ -1748,7 +1757,7 @@ class ProductLifecycle:
                 r
                 for r in self.requests
                 if pid in self.delivery_ids(self.requests[r])
-                and self.requests[r].destination_id == receipt["station"]
+                and receipt["station"] in (self.requests[r].destination_id, *self.requests[r].backup_stations)
             ]
             linked_receipts.append({**receipt, "request_ids": obligations})
         for pid, artifact in self.artifacts.items():
@@ -1760,6 +1769,7 @@ class ProductLifecycle:
                     "product_id": pid,
                     "actor": artifact["actor"],
                     "destination_id": self.destinations[pid],
+                    "receiving_stations": sorted({r["station"] for r in slips}),
                     "bits": artifact["size_bits"],
                     "acknowledged_sec": max(r.get("ack_due_sec", r["end_sec"]) for r in slips),
                     "fulfilled_request_ids": [

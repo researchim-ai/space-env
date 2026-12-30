@@ -74,6 +74,7 @@ def apply_events(mission: ReferenceDownlinkMission, events: list[dict]) -> dict:
             if (p.id in staged_products or p.actor not in mission.vehicles
                     or p.ready_sec < mission.clock or p.ready_sec >= p.deadline_sec
                     or p.deadline_sec > mission.horizon_sec
+                    or set(p.backup_stations) - mission.stations.keys()
                     or (p.destination and p.destination not in mission.stations)):
                 raise ValueError("invalid new onboard product")
             if len(staged_products) >= 10000:

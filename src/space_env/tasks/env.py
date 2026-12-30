@@ -11,7 +11,6 @@ from gymnasium import spaces
 
 from space_env.navigation.projection import NAVIGATION_FEATURES, numerical_navigation
 from space_env.tasks.goals import (
-    GOAL_FEATURES,
     GOAL_RESOURCE_FEATURES,
     goal_columns,
     goal_features,
@@ -127,7 +126,9 @@ def encode(view, spec):
                 view["time_sec"],
                 actor_indices.get(row["actor"]),
                 actor_indices.get(row.get("reference_actor")),
-                relative=len(goal_columns(spec.goal)) > len(GOAL_FEATURES),
+                relative="reference_index" in goal_columns(spec.goal),
+                elements="perigee_radius_m" in goal_columns(spec.goal),
+                eccentricity="eccentricity_vector_error" in goal_columns(spec.goal),
             )
             out["goal_mask"][i] = 1
         for row in view["goal"]["resources"]:

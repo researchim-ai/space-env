@@ -135,16 +135,27 @@ class ImpulseSpec(StrictModel):
 
 
 class BurnSpec(StrictModel):
-    frame: Literal["GCRS"]
-    direction_gcrs: tuple[FiniteScalar, FiniteScalar, FiniteScalar]
+    frame: Literal["GCRS", "RTN"]
+    direction_gcrs: tuple[FiniteScalar, FiniteScalar, FiniteScalar] | None = None
+    direction_rtn: tuple[FiniteScalar, FiniteScalar, FiniteScalar] | None = None
     thrust_n: float = Field(gt=0, strict=True)
+
+    @model_serializer(mode="wrap")
+    def direction_fields(self, handler):
+        value = handler(self)
+        value.pop("direction_rtn" if self.frame == "GCRS" else "direction_gcrs", None)
+        return value
 
     @model_validator(mode="after")
     def unit_direction(self):
+        direction = self.direction_gcrs if self.frame == "GCRS" else self.direction_rtn
+        other = self.direction_rtn if self.frame == "GCRS" else self.direction_gcrs
+        if direction is None or other is not None:
+            raise ValueError("finite burn requires exactly the direction matching its frame")
         if not math.isclose(
-            math.hypot(*self.direction_gcrs), 1.0, abs_tol=1e-12, rel_tol=0
+            math.hypot(*direction), 1.0, abs_tol=1e-12, rel_tol=0
         ):
-            raise ValueError("finite burn direction must be a unit GCRS vector")
+            raise ValueError("finite burn direction must be a unit vector in its declared frame")
         return self
 
 

@@ -1,0 +1,240 @@
+{
+  "scenarios": {
+    "default": {
+      "archive": {
+        "ground": 3,
+        "on_time": 3,
+        "products": {
+          "followup": {
+            "available_sec": 69.25,
+            "on_time": true,
+            "start_sec": 67.25
+          },
+          "routine": {
+            "available_sec": 89.25,
+            "on_time": true,
+            "start_sec": 87.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 9
+      },
+      "deadline": {
+        "ground": 3,
+        "on_time": 3,
+        "products": {
+          "followup": {
+            "available_sec": 69.25,
+            "on_time": true,
+            "start_sec": 67.25
+          },
+          "routine": {
+            "available_sec": 89.25,
+            "on_time": true,
+            "start_sec": 87.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 9
+      },
+      "priority": {
+        "ground": 3,
+        "on_time": 1,
+        "products": {
+          "followup": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "routine": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          },
+          "urgent": {
+            "available_sec": 69.25,
+            "on_time": false,
+            "start_sec": 67.25
+          }
+        },
+        "reward": 4
+      }
+    },
+    "tight": {
+      "archive": {
+        "ground": 3,
+        "on_time": 2,
+        "products": {
+          "followup": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "routine": {
+            "available_sec": 69.25,
+            "on_time": true,
+            "start_sec": 67.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 7
+      },
+      "deadline": {
+        "ground": 3,
+        "on_time": 2,
+        "products": {
+          "followup": {
+            "available_sec": 69.25,
+            "on_time": false,
+            "start_sec": 67.25
+          },
+          "routine": {
+            "available_sec": 89.25,
+            "on_time": true,
+            "start_sec": 87.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 7
+      },
+      "priority": {
+        "ground": 3,
+        "on_time": 1,
+        "products": {
+          "followup": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "routine": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          },
+          "urgent": {
+            "available_sec": 69.25,
+            "on_time": false,
+            "start_sec": 67.25
+          }
+        },
+        "reward": 4
+      }
+    },
+    "congested": {
+      "archive": {
+        "ground": 3,
+        "on_time": 2,
+        "products": {
+          "followup": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "routine": {
+            "available_sec": 69.25,
+            "on_time": true,
+            "start_sec": 67.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 7
+      },
+      "deadline": {
+        "ground": 3,
+        "on_time": 1,
+        "products": {
+          "followup": {
+            "available_sec": 69.25,
+            "on_time": false,
+            "start_sec": 67.25
+          },
+          "routine": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "urgent": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          }
+        },
+        "reward": 3
+      },
+      "priority": {
+        "ground": 3,
+        "on_time": 1,
+        "products": {
+          "followup": {
+            "available_sec": 89.25,
+            "on_time": false,
+            "start_sec": 87.25
+          },
+          "routine": {
+            "available_sec": 49.25,
+            "on_time": true,
+            "start_sec": 47.25
+          },
+          "urgent": {
+            "available_sec": 69.25,
+            "on_time": false,
+            "start_sec": 67.25
+          }
+        },
+        "reward": 4
+      }
+    }
+  },
+  "orbit_check": {
+    "duration_sec": 86400.0,
+    "samples_per_actor": 2881,
+    "max_errors": {
+      "a": {
+        "position_m": 0.32520119591907165,
+        "velocity_m_s": 7.272424044713261e-05
+      },
+      "b": {
+        "position_m": 0.3252018023709402,
+        "velocity_m_s": 7.272851103122858e-05
+      },
+      "c": {
+        "position_m": 0.3252020841300311,
+        "velocity_m_s": 7.273117621628297e-05
+      },
+      "d": {
+        "position_m": 0.32520245933012254,
+        "velocity_m_s": 7.273638910452521e-05
+      },
+      "e": {
+        "position_m": 0.3252015388142929,
+        "velocity_m_s": 7.273833997071627e-05
+      },
+      "f": {
+        "position_m": 0.32520213033542256,
+        "velocity_m_s": 7.275129869153193e-05
+      }
+    },
+    "passed": true,
+    "scope": "Boinor J2 / LSODA, shared initial states, constants, EOP and frame rotation. No flight telemetry."
+  }
+}
